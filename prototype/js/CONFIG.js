@@ -182,7 +182,10 @@ window.WH_CONFIG = {
     // mass rows keep the pull. enabled: false = the P1-4a law exactly (veg
     // rows pull again, no fade writes).
     occluderFade: {
-      enabled: true,       // false = the P1-4a law exactly (veg rows pull again, no fade writes)
+      enabled: false,      // 2026-11-28 INCIDENT: patcher double-injects whW4 (redefinition) + whVWorldPos
+                           // never reaching the fragment path -> 47/47 whfade materials fail shader
+                           // compile -> props/characters invisible (Nicko playtest). enabled=false
+                           // = the P1-4a law; real fix lands as P1-4c.
       dissolveM: 1.2,      // penetration (m past pullFadeSlack) at which a tree is fully dissolved
       hashMin: 0.02,       // shader dissolve-threshold floor (no full-alpha single-pixel shimmer)
       pullFadeSlack: 0.25, // m of pull allowed BEFORE fade engages
