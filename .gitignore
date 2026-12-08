@@ -3,3 +3,5 @@ __pycache__/
 .DS_Store
 tools/rigging/blends/
 tools/rigging/previews/
+hb/
+
