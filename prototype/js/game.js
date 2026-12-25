@@ -3083,6 +3083,7 @@
         game.hazardsFx = { shake: triggerShake };
         window.WH_HAZARDS.init(game);
       }
+      if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.init(game);
       if (window.WH_JOURNAL) window.WH_JOURNAL.init(game);   // QJR-1: journal core
       // QJR-4: the codex module rides the journal's init-hook tier (load
       // order: js/bestiary.js AFTER js/journal.js in index.html).
@@ -3617,6 +3618,7 @@
     // CC-H5b: hazards director (js/hazards.js) - one tick right after the
     // ambush sweep, its own call site (no enemy/hazard coupling)
     if (window.WH_HAZARDS) window.WH_HAZARDS.tick(dt);
+    if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.update(dt, game.player.pos, game.regionManager.logic.activeId);
 
     // attack sweep vs enemies
     var sweep = game.player.consumeAttackSweep();

@@ -614,7 +614,7 @@ window.WH_CONFIG = {
         { regionId: 'forest_of_the_old_king', x: 240, z: -366, rx: 18, rz: 18 },
         { regionId: 'forest_of_the_old_king', x: -240, z: -366, rx: 18, rz: 18 },
         // CC-C8: the rot mother's outcrop face (no random trunks / bushes in it)
-        { regionId: 'forest_of_the_old_king', x: -136, z: -219, rx: 22, rz: 18 }],
+        { regionId: 'forest_of_the_old_king', x: -156.2, z: -207.3, rx: 16, rz: 15 }], // BARROW-A1: recentred onto the rotated outcrop envelope (order 2026-12-25)
       // NO auto trees: giants are hand rows (CC-C3), the 55 m law holds
       treesExtra: { targetCount: { forest_of_the_old_king: 0 } },
       bushes: {
@@ -1156,26 +1156,27 @@ window.WH_CONFIG = {
       //    bearing 225 r 238; den centre (-181.0, -185.0), r 256). Rows = the
       //    shipped CC-C8 TRIM block rigidly transformed (translate to the new
       //    opening + rotate by the new FACE 1.71). Same tri set = ledger flat.
-      { asset: 'whWallA', x: -160.7, z: -195.1, rotY: 2.36, scale: 5.27, sy: 19.48, sz: 2.00, y: -0.4, wall: 6, cullM: 120 },
-      { asset: 'whWallB', x: -167.8, z: -208.0, rotY: 2.36, scale: 5.27, sy: 19.26, sz: 2.00, y: -0.4, wall: 6, cullM: 120 },
-      { asset: 'whWallA', x: -160.7, z: -200.3, rotY: 3.92, scale: 2.95, sy: 16.88, sz: 2.00, y: -0.4, wall: 3, cullM: 120 },
-      { asset: 'whWallB', x: -163.5, z: -205.2, rotY: 3.92, scale: 2.95, sy: 16.69, sz: 2.00, y: -0.4, wall: 3, cullM: 120 },
-      { asset: 'whWallA', x: -159.8, z: -204.1, rotY: 2.36, scale: 3.37, sy: 16.88, sz: 2.00, y: -0.4, wall: 4, cullM: 120 },
-      { asset: 'cemeteryGate',     x: -174.5, z: -200.9, rotY: 5.62, scale: 5.20, cullM: 120 },
-      { asset: 'mossBoulder',      x: -171.6, z: -194.3, rotY: 5.90, scale: 1.60, y: 7.0, noCollide: true, cullM: 120 },
-      { asset: 'mossBoulder',      x: -181.5, z: -188.8, rotY: 1.91, scale: 1.40, cullM: 120 },
-      { asset: 'bramble',          x: -171.4, z: -198.3, rotY: 5.50, scale: 1.80, cullM: 120 },
-      { asset: 'bramble',          x: -168.3, z: -192.2, rotY: 0.51, scale: 2.10, cullM: 120 },
-      { asset: 'bramble',          x: -170.6, z: -200.4, rotY: 1.81, scale: 1.40, cullM: 120 },
-      { asset: 'bramble',          x: -165.7, z: -192.0, rotY: 3.11, scale: 2.40, cullM: 120 },
-      { asset: 'bramble',          x: -167.7, z: -198.6, rotY: 4.41, scale: 1.60, cullM: 120 },
-      { asset: 'bramble',          x: -165.1, z: -195.4, rotY: 5.71, scale: 1.50, cullM: 120 },
-      { asset: 'bramble',          x: -169.3, z: -189.3, rotY: 5.38, scale: 2.00, cullM: 120 },
-      { asset: 'bramble',          x: -170.3, z: -187.8, rotY: 0.72, scale: 1.60, cullM: 120 },
-      { asset: 'graveMound',       x: -167.9, z: -200.4, rotY: 5.50, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
-      { asset: 'graveMound',       x: -164.9, z: -193.4, rotY: 1.31, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
-      { asset: 'graveMound',       x: -172.2, z: -200.8, rotY: 3.41, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
-      { asset: 'graveMound',       x: -162.5, z: -192.3, rotY: 5.51, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
+      // BARROW-A1: 180 deg rigid rotation about door.interactAt pivot (-163.4,-202.6), order 2026-12-25.
+      { asset: 'whWallA', x: -166.1, z: -210.1, rotY: 5.50159265, scale: 5.27, sy: 19.48, sz: 2.00, y: -0.4, wall: 6, cullM: 120 },
+      { asset: 'whWallB', x: -159.0, z: -197.2, rotY: 5.50159265, scale: 5.27, sy: 19.26, sz: 2.00, y: -0.4, wall: 6, cullM: 120 },
+      { asset: 'whWallA', x: -166.1, z: -204.9, rotY: 0.77840735, scale: 2.95, sy: 16.88, sz: 2.00, y: -0.4, wall: 3, cullM: 120 },
+      { asset: 'whWallB', x: -163.3, z: -200.0, rotY: 0.77840735, scale: 2.95, sy: 16.69, sz: 2.00, y: -0.4, wall: 3, cullM: 120 },
+      { asset: 'whWallA', x: -167.0, z: -201.1, rotY: 5.50159265, scale: 3.37, sy: 16.88, sz: 2.00, y: -0.4, wall: 4, cullM: 120 },
+      { asset: 'cemeteryGate',     x: -152.3, z: -204.3, rotY: 2.47840735, scale: 5.20, cullM: 120 },
+      { asset: 'mossBoulder',      x: -155.2, z: -210.9, rotY: 2.75840735, scale: 1.60, y: 7.0, noCollide: true, cullM: 120 },
+      { asset: 'mossBoulder',      x: -145.3, z: -216.4, rotY: 5.05159265, scale: 1.40, cullM: 120 },
+      { asset: 'bramble',          x: -155.4, z: -206.9, rotY: 2.35840735, scale: 1.80, cullM: 120 },
+      { asset: 'bramble',          x: -158.5, z: -213.0, rotY: 3.65159265, scale: 2.10, cullM: 120 },
+      { asset: 'bramble',          x: -156.2, z: -204.8, rotY: 4.95159265, scale: 1.40, cullM: 120 },
+      { asset: 'bramble',          x: -161.1, z: -213.2, rotY: 6.25159265, scale: 2.40, cullM: 120 },
+      { asset: 'bramble',          x: -159.1, z: -206.6, rotY: 1.26840735, scale: 1.60, cullM: 120 },
+      { asset: 'bramble',          x: -161.7, z: -209.8, rotY: 2.56840735, scale: 1.50, cullM: 120 },
+      { asset: 'bramble',          x: -157.5, z: -215.9, rotY: 2.23840735, scale: 1.10, cullM: 120 },
+      { asset: 'bramble',          x: -156.5, z: -217.4, rotY: 3.86159265, scale: 1.60, cullM: 120 },
+      { asset: 'graveMound',       x: -158.9, z: -204.8, rotY: 2.35840735, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
+      { asset: 'graveMound',       x: -161.9, z: -211.8, rotY: 4.45159265, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
+      { asset: 'graveMound',       x: -154.6, z: -204.4, rotY: 0.26840735, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
+      { asset: 'graveMound',       x: -164.3, z: -212.9, rotY: 2.36840735, scale: 1.10, tint: 0x6f7a4a, cullM: 120 },
       // CC-C13b stone-ruin clusters (existing assets; probed scratch/cc13b_probe.cjs): C1 north of the old den approach, C2 west of the spawn glade
       { asset: 'churchArchway',        x: -101.0, z: -207.0, rotY: 2.6, scale: 1.7 },
       { asset: 'churchCornerButtress', x: -104.5, z: -205.0, rotY: 1.2, scale: 1.5 },
@@ -1485,6 +1486,13 @@ window.WH_CONFIG = {
       fadeIn: 0.3,
       fadeOut: 0.5,
       exitFadeOut: 0.8,
+      barrowGlow: {
+        radiusM: 15, fadeInM: 6, sparkCount: 10, sparkScale: 0.34,
+        yBase: 1.2, ySpread: 2.2, xzSpread: 2.0, riseSec: 4.5,
+        twinkleHz: 2.2, twinkleAmp: 0.6, opacityPeak: 0.85, goldHex: 0xf0c060,
+        veilCount: 2, veilScale: 1.6, veilOpacity: 0.18,
+        phaseStep: 0.7, swayM: 0.12, veilRiseFactor: 2, veilWidthFactor: 1.25
+      },
       text: { prompt: 'E - Enter the den' }
     },
     enemies: [],

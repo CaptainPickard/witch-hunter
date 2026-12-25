@@ -2641,6 +2641,7 @@
     // CC-H5b: hand hazards (the Tithe Vaults flame vents) hang their group
     // off this region group (disposeRegion frees it with the region)
     if (window.WH_HAZARDS) window.WH_HAZARDS.onRegionBuilt(regionId, group);
+    if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.onRegionBuilt(regionId, group);
 
     group.visible = !hidden;
     this.scene.add(group);
@@ -2655,6 +2656,7 @@
     // CC-H5b: drop the module's per-region rows (the group itself is freed
     // by the traverse below - it is a child of this region group)
     if (window.WH_HAZARDS) window.WH_HAZARDS.onRegionDisposed(regionId);
+    if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.onRegionDisposed(regionId);
     this.scene.remove(group);
     group.traverse(function (obj) {
       if (obj.isSprite && obj.name.indexOf('mist-card-') === 0) {
