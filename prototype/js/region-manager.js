@@ -2077,6 +2077,18 @@
     return { trunk: trunk, canopy: canopy, above: above };
   }
 
+  // WH_P1_7_A10_WHOLETREEFADE_V1: measure above the same plane as the split.
+  function whCanopyExtent(pos, splitY) {
+    var best = 0;
+    for (var i = 0; i < pos.length; i += 3) {
+      if (pos[i + 1] <= splitY) continue;
+      var x = pos[i], z = pos[i + 2];
+      var r2 = x * x + z * z;
+      if (r2 > best) best = r2;
+    }
+    return Math.sqrt(best);
+  }
+
   function dsSplitMesh(obj) {
     var mesh = null, meshes = 0;
     obj.traverse(function (child) {
@@ -2268,7 +2280,7 @@
       if (pieces) {
         pieces.canopy.overhead = true;
         entry.overhead = { entry: entry, owner: pieces.canopy, bottom: row.fy + row.h,
-          top: row.fy + pieces.fullH, hitT: 0, nextHit: null };
+          top: row.fy + pieces.fullH, r: pieces.canopyR, hitT: 0, nextHit: null };
         overhead.push(entry.overhead);
       }
       byIndex[key] = entry;
@@ -2384,7 +2396,20 @@
     owner.regionId = regionId;
   }
 
-  function dsWantPeers(rm, hit, regionId, state, target, dx, dy, dz, hitT, radius, overhead) {
+  function dsRowLook(entry) {
+    var veg = entry.row.veg === 1;
+    if (!veg && DISSOLVE.look === 'hide') return DS_HIDE;
+    var look = veg ? DISSOLVE.treeLook : DISSOLVE.look;
+    return look === 'dither' && whDitherTexture ? DS_DITHER : DS_ALPHA;
+  }
+
+  function dsWantRow(rm, entry, regionId) {
+    var state = dsRowLook(entry);
+    dsWant(rm, entry.owner, regionId, state);
+    if (DISSOLVE.overheadHide && entry.overhead) dsWant(rm, entry.overhead.owner, regionId, state);
+  }
+
+  function dsWantPeers(rm, hit, regionId, target, dx, dy, dz, hitT, radius, overhead) {
     var ray2 = dx * dx + dz * dz;
     var padding = CFG.player.cameraPull.camRadiusM + CFG.player.cameraPull.skinM;
     var halfT = ray2 > 0 ? (radius + padding) / Math.sqrt(ray2) : 0;
@@ -2406,7 +2431,8 @@
       }
       x -= t * dx;
       z -= t * dz;
-      if (x * x + z * z <= row.r * row.r) dsWant(rm, overhead ? band.owner : peer.owner, regionId, state);
+      var reach = overhead ? band.r : row.r;
+      if (x * x + z * z <= reach * reach) dsWantRow(rm, peer, regionId);
     }
   }
 
@@ -2440,25 +2466,20 @@
     var owner;
     for (owner = this.dissolveActive; owner; owner = owner.next) owner.wanted = false;
     var clearAlpha = 1;
-    var coveredAlpha = DISSOLVE.dissolveAlpha;
-    var state = DS_ALPHA;
-    if (DISSOLVE.look === 'dither' && whDitherTexture) state = DS_DITHER;
-    else if (DISSOLVE.look === 'alpha') state = DS_ALPHA;
-    else if (DISSOLVE.look === 'hide') { state = DS_HIDE; coveredAlpha = 0; }
 
     var regionId = this.logic.activeId;
     var region = this.dissolveRegions[regionId];
     var hit = blocker && region && region.byIndex[blocker.index];
     if (hit && hit.row.name === blocker.name && hit.row.x === blocker.x && hit.row.z === blocker.z) {
-      dsWant(this, hit.owner, regionId, state);
-      dsWantPeers(this, hit, regionId, state, target, dx, dy, dz, hitT, blocker.r, false);
+      dsWantRow(this, hit, regionId);
+      dsWantPeers(this, hit, regionId, target, dx, dy, dz, hitT, blocker.r, false);
     }
     var band = this.overheadHit;
     this.overheadHit = null;
     while (band) {
       if (DISSOLVE.overheadHide) {
-        dsWant(this, band.owner, regionId, DS_HIDE);
-        dsWantPeers(this, band.entry, regionId, DS_HIDE, target, dx, dy, dz, band.hitT, band.entry.row.r, true);
+        dsWantRow(this, band.entry, regionId);
+        dsWantPeers(this, band.entry, regionId, target, dx, dy, dz, band.hitT, band.r, true);
       }
       var nextHit = band.nextHit;
       band.hitT = 0;
@@ -2470,12 +2491,11 @@
     owner = this.dissolveActive;
     while (owner) {
       var next = owner.next;
-      var goal = owner.wanted ? coveredAlpha : clearAlpha;
-      if (owner.wanted && owner.overhead) goal = DISSOLVE.overheadOpacity;
+      var span = owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha;
+      var goal = owner.wanted ? clearAlpha - span : clearAlpha;
       var clearOverhead = owner.overhead && (!DISSOLVE.overheadHide || owner.regionId !== regionId);
       // A live look switch can also move opacity back up while still covered.
       var sec = owner.wanted ? DISSOLVE.riseSec : DISSOLVE.fallSec;
-      var span = owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha;
       var step = !clearOverhead && sec > 0 ? span * Math.max(0, dt) / sec : 1;
       dsOpacity(owner, owner.opacity > goal ? Math.max(goal, owner.opacity - step)
         : Math.min(goal, owner.opacity + step));
@@ -3058,7 +3078,11 @@
         var partition = whCanopyPartition(attr.position.array, attr.normal && attr.normal.array,
           attr.uv && attr.uv.array, splitY);
         parts = dsInstallPieces(mesh, geo, partition, seedPhase, ownedSource, geometries);
-        if (parts) parts.fullH = row.h / fraction;
+        if (parts) {
+          parts.fullH = row.h / fraction;
+          var scaleXZ = Math.sqrt(matrix[0] * matrix[0] + matrix[10] * matrix[10]);
+          parts.canopyR = Math.max(row.r, whCanopyExtent(attr.position.array, splitY) * scaleXZ);
+        }
       }
       if (geo !== source) geo.dispose();
       return parts;

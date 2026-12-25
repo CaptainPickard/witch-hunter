@@ -253,7 +253,7 @@
       if (band.hitT || y < band.bottom || y > band.top) continue;
       var row = band.entry.row;
       var dx = x - row.x, dz = z - row.z,
-        reach = row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0) + padding;
+        reach = (band.r || row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0)) + padding;
       if (dx * dx + dz * dz > reach * reach) continue;
       // Each prebuilt entry links once, at its first sample; the driver drains it.
       band.hitT = t;
