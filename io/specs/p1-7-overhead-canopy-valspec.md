@@ -3111,8 +3111,78 @@ the child measures on the built tree.
 
 ---
 
-VERDICT: PENDING
+VERDICT: PASS
 (the A10 state line — the POST-BUILD verdict child flips THIS line to
 `VERDICT: PASS` or `VERDICT: FAIL`. The two earlier `^VERDICT: ` lines — §5's
 report specimen and §8's P1-7 state line — stay untouched: §8 remains the state
 line of the P1-7/A9 rounds, this one is the state line of A10.)
+
+## 12. A10 CLOSING VERDICT BINDING (IO gate order 4, 2026-12-25)
+
+Executed verbatim by Testerbot at the built tree; W0-W14 PASS, W15 SKIP
+(pre-consented); 39/39 pinned greps independently recounted; the yaw-formula
+disclosure ruled a sanctioned live-coverage limit per section 11.2 pins; the
+committed bytes (bb5ad4f/775ab90) hash-identical to the measured content.
+
+```json
+{
+  "gate": "P1-7 overhead canopy — AMENDMENT A10 (whole-tree fade), closing verdict run",
+  "validator": "testerbot",
+  "amendment": "A10",
+  "verdict": "PASS",
+  "counts": { "checks_total": 16, "blocking": 15, "pass": 15, "fail": 0, "skip": 1, "skip_ids": ["W15"] },
+  "repo": "/tmp/wh-worldfeat",
+  "branch": "feat/world-visuals",
+  "head": "7135ed4abd4c207cb03c51d8552824d223789ae6",
+  "head_after_run": "775ab908fb96ec4095e06e64ce7464016678800a",
+  "head_note": "measured at 7135ed4 (docs tip, worktree carrying the build); IO committed bb5ad4f + 775ab90 after the checks finished and the three committed blobs hash identically to tree_sha256 below, with game.js/index.html unchanged",
+  "a10_parent": "6059a98",
+  "parent_tree_sha256": {
+    "prototype/js/region-manager.js": "2db5b4c038305fca7fdb59b177b5349ef4eebcb5effa72ccd0ad53bca5d6118f",
+    "prototype/js/player.js": "2c4d589ddb342f27327ca96244e8111cd26b43556d46ddbea663e3412d13ba17",
+    "prototype/js/CONFIG.js": "05a413963af1c49d159333810b7134a8aff7e68348f76b4c30aa877f0741d8aa"
+  },
+  "tree_sha256": {
+    "prototype/js/region-manager.js": "a71cf0979c5776806ad5df4838a7ff6158965bacc8a33ae68bd82ec709bfc491",
+    "prototype/js/player.js": "ce510d490e2e72703a84f5d3e3a6f34104f78ff7c16710ee2ca44485a4a61909",
+    "prototype/js/CONFIG.js": "ac184196eff661cbba327304de41b9799bc2e4c1265577cabb955632e224a412",
+    "prototype/js/game.js": "d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c",
+    "prototype/index.html": "09530cf87cc41092bd0c4887ea7d8c8f822cf41b35281f3875437053aeceec2b"
+  },
+  "tree_bytes_lines": {
+    "prototype/js/region-manager.js": { "lines": 3474, "bytes": 160260 },
+    "prototype/js/player.js": { "lines": 2768, "bytes": 125913 },
+    "prototype/js/CONFIG.js": { "lines": 5511, "bytes": 372652 },
+    "prototype/js/game.js": { "lines": 3760, "bytes": 172049 },
+    "prototype/index.html": { "lines": 88, "bytes": 3938 }
+  },
+  "diff_numstat": { "prototype/js/CONFIG.js": [1, 0], "prototype/js/player.js": [1, 1], "prototype/js/region-manager.js": [40, 16] },
+  "probes": {
+    "path": "/tmp/p17",
+    "node_check": "3/3 exit 0",
+    "extent": "SELFTEST-OK | PURITY-OK / EXTENT-OK",
+    "reach": "SELFTEST-OK | REACH-OK",
+    "struct": "SELFTEST-OK / DISCRIMINATION-OK | STRUCT-OK",
+    "hook_sha256": "e0538456986eb5ca2f0e4b5bee717dbb71aae1d2845d5624ceadde77c75bb58b"
+  },
+  "pinned_numbers": {
+    "occluderDissolve_keys": 13,
+    "treeLook": "alpha",
+    "dissolveAlpha": 0.35,
+    "overheadBandSpread": 3.0,
+    "dsHidden_sites": ["constant line", "dsRowLook 'hide' arm", "the ramp span"],
+    "dsWantRow_call_sites": 3,
+    "peer_reach": "band.r for overhead peers"
+  },
+  "deviations": [
+    "None beyond disclosure. Builder flag re-checked: the pinned sqrt(matrix[0]^2+matrix[10]^2) is yaw-dependent (sqrt(2)*|cos yaw|*scale) and the row.r clamp set canopyR on 17 of 237 configured veg rows — this matches valspec section 11 R-A10-R2/R-A10-R10(iii) as written; disclosed for IO, not scored.",
+    "S-A10-1 numstat is +40/-16 vs the authoring reference scale ~+43/-12 (section 11.3 marks that line NOT a pass condition).",
+    "S-A10-0 git status --porcelain shows the three built files modified plus the untracked scratch report; its 'code: EMPTY' comment is an authoring-time parent-tree pin that no compliant post-build (Devbot may not commit) can reproduce.",
+    "dsWantRow gates the canopy owner on DISSOLVE.overheadHide to preserve the V15 B5 kill switch (function body is Devbot's freedom per R-A10-R1).",
+    "The A9 'owner.overhead -> DISSOLVE.overheadOpacity' ramp override was removed: that line was the V13 DS_HIDE hide routing superseded by W6/W7 (section 11.0.1); overheadOpacity stays a verified CONFIG pin.",
+    "Peer reach now uses band.r (R-A10-R10(iv)): neighbours fade in leaf-bloom clusters, not trunk discs; section 10 parked candidate CLOSED.",
+    "R-A10-R10(i)/(ii): local XZ origin assumed to be the row axis (11 GLBs checked, none displaced); no projected geometry refusals; unsplit veg rows still have no band and cannot fade."
+  ],
+  "next": "IO owns commit + push of the three files, the valspec state-line flip, and the v8-playable rebuild; Nicko owns playtest acceptance (W15)."
+}
+```
