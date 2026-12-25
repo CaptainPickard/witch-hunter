@@ -110,6 +110,9 @@ valspec re-verifies +/-3 after A3 lands)
   'dither' = shipped default; the dither texture's alphaMap encodes the
   square stipple: pixel-cell threshold ramp over opacity, so rising opacity
   fills the trunk in square chunks (Genshin signature).
+- A4b. AMENDMENT P1-6-A1 (12-25, Nicko steer): dither SHIPS FIRST; the
+  'alpha' translucent method is the pre-built fallback (one CONFIG key) if
+  the stipple is not his taste - no code change required to switch looks.
 - A5. The pull itself (P1-5 contract) must not change: same verify loop,
   same floor, same want. The fade composes AFTER the pull - the round only
   swaps the LOOK of what happens while covered.
