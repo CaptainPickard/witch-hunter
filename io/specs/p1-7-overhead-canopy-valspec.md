@@ -2060,3 +2060,1059 @@ same defect class one layer down, bounded out of A9 by the rm-untouchable
 fence. If Nicko's retest shows canopy clusters fading only partially (the
 nearest tree clears, its neighbors lag), A10 widens the peer reach for
 overhead populations. Parked until playtest evidence.
+
+---
+
+## 11. AMENDMENT A10 (12-25, IO ruling at Nicko's second live report — "Still not working with the canopy" — WHOLE-TREE FADE) — VERDICT: PENDING
+
+Authority: `io/specs/p1-7-overhead-canopy-spec.md` §0's **P1-7-A10** bullet, read in
+full this authoring wake (Nicko's choices, recorded there: the **alpha look**
+(smooth crossfade, no stipple) for trees, holding at a **~35% ghost** while
+covering). Parent: worktree `/tmp/wh-worldfeat`, branch `feat/world-visuals`,
+tip **`5111ecd`** (a docs-only erratum over the A9-published code base). The A10
+**diff parent and code base are `6059a98`** — verified identical: the only
+worktree change at authoring is `M io/specs/p1-7-overhead-canopy-spec.md` (IO's
+in-progress amendment text), and `git diff --numstat 6059a98 -- prototype/js/...`
+is empty for all five tree files.
+
+A10 amends the pair's code contract in exactly one direction: the overhead band
+stops **guessing** a canopy radius and **measures** it, and the fade stops being
+per-piece and becomes per-**ROW**. Sections 0-10 remain binding wherever A10 does
+not speak; the supersessions are enumerated in §11.0.1 and nowhere else.
+
+### 11.0.1 THE SUPERSESSIONS (exact — nothing else is superseded)
+
+| A9/P1-7 text | superseded by | what changes |
+|---|---|---|
+| §10's reach line `reach = row.r * (CFG.occluderDissolve.overheadBandSpread \|\| 3.0) + padding;` | **W5** | `band.r` is preferred; the spread key becomes the FALLBACK arm only |
+| **V13** "the canopy hides, never dithers" (the `DS_HIDE` routing) | **W6 / W7** | the canopy takes the **ROW LOOK**: veg rows → `DS_ALPHA` at `dissolveAlpha` 0.35 |
+| **V14**'s peer radius (`row.r`) | **W9** | overhead peers reach at `band.r` — §10's PARKED CANDIDATE **closes here** |
+| **V5** "exactly two new keys" | **W2** | a THIRD key, `treeLook` (default `'alpha'`); the `occluderDissolve` key-count pin moves **12 → 13** |
+
+Everything else stands unchanged: the split (V6-V10), `CP_OVERHEAD` capture +
+reset cadence (V11), pull-result invariance (V12 — the canopy still never pulls),
+the B5 kill switch (V15), zero new stock-flag machinery (V16), house style (V17),
+the fence (V18), registration negatives (V19), and **V20 = pre-consented SKIP**
+(Nicko's playtest is the acceptance bar).
+
+### 11.1 AUTHORIZATION SCOPE
+
+AUTHORIZED — the ONLY three code files this amendment may touch:
+
+| file | what A10 puts there |
+|---|---|
+| `prototype/js/region-manager.js` | the measurement (`whCanopyExtent` + the split-path call), the band's `r`, the row look (`dsRowLook`), the one-fade router (`dsWantRow`), the peer reach (`band.r`) |
+| `prototype/js/player.js` | the capture reach arm ONLY (one expression, the A9 line's successor) |
+| `prototype/js/CONFIG.js` | the single key `player.occluderDissolve.treeLook` (default `'alpha'`) |
+
+Plus, outside the code fence: `scratch/p1_7/*` (Devbot's report) and this file's
+A10 state line + run record. **NOTHING ELSE.**
+
+OUT OF SCOPE — each item below is a **FAIL**, not a deviation to be disclosed:
+
+- `prototype/js/game.js` and `prototype/index.html`: diffs **MUST BE EMPTY** (W13).
+- Any fourth `prototype/` file, any new GLB/asset, anything under
+  `prototype/builds/` (the publish build is IO's job, not Devbot's).
+- `io/specs/*`: Devbot never writes it; the verdict child writes only §11's state
+  line / run record.
+- The split hook, the piece geometry, the material clones, the dispose path, the
+  A4 dither/alpha machinery: **byte-stable** (H16 pins five spans).
+- The parked lanes (the FD pair in `player.js`, the whfade/whBuildSingle blocks),
+  `world.occluderFade` (stays FALSE), the classifier tables, and every
+  `cameraPull` value (`trunkTopFrac`, `camRadiusM`, `skinM`): untouched.
+
+### 11.2 THE A10 MARKER SET + RULINGS (R-A10, binding on the verdict child)
+
+| token | file | hits | why it is pinned |
+|---|---|---|---|
+| `WH_P1_7_A10_WHOLETREEFADE_V1` | rm | 1 | the round marker |
+| `function whCanopyExtent(pos, splitY)` | rm | 1 | **R-HOOK-A10a** — the measurement, extractable and EXECUTABLE (probe F) |
+| `function dsRowLook(entry` | rm | 1 | the row look lives in ONE place |
+| `function dsWantRow(rm, entry, regionId` | rm | 1 | the one-fade router |
+| `dsWantRow(` | rm | 4 | def + exactly 3 call sites (trunk hit, overhead hit, peer) |
+| `canopyR` | rm | 2 | one write (split path), one read (the band literal) |
+| `r: pieces.canopyR` | rm | 1 | the overhead band's measured radius |
+| `DISSOLVE.treeLook` | rm | 1 | the veg arm, read through the block alias |
+| `treeLook` | `CONFIG.js` | 1 | default `'alpha'` |
+| `treeLook` | `player.js` | **0** | the capture never reads a look |
+
+- **R-A10-R1 (naming is instrument contract — the R-HOOK precedent, §6).** The
+  three function heads and the `canopyR` field are pinned **exactly** because the
+  probes execute or inspect them. A different name is an **IO fence amendment
+  BEFORE the verdict run**, never a verdict-time improvisation: at verdict time it
+  is a FAIL with this ruling quoted. The BODY of each function is Devbot's freedom.
+- **R-A10-R2 (the measurement site).** The extent is computed **once**, in the
+  split path (`splitCanopy`, the `parts.fullH` precedent), over the FULL source
+  position array with the SAME `splitY` the partition used — so a vertex at
+  `y == splitY` (TRUNK by the partition law) can never contribute — multiplied by
+  the mesh's horizontal world scale (`Math.sqrt(matrix[0]^2 + matrix[10]^2)`; the
+  matrix is the upright-checked world matrix already in scope) and **clamped to at
+  least `row.r`**, so a canopy narrower than the trunk circle can never shrink the
+  capture below A9's guarantee. It is stored as `parts.canopyR`; the split path's
+  return contract grows that one field and nothing else.
+- **R-A10-R3 (the band's r).** The overhead band literal carries `r: pieces.canopyR`;
+  `player.js` reads `band.r`. A band **without** `r` (any future path) falls back to
+  the A9 spread arm — that fallback is the ONLY reason the spread key survives, and
+  `r === 0` is falsy, so it too routes to the fallback (probe R4).
+- **R-A10-R4 (ONE fade = ONE owner call site).** `dsWantRow` resolves the row look
+  **once** and wants `entry.owner` plus — when the row is split — `entry.overhead.owner`
+  with that SAME state. No caller may want a row's owner directly (`dsWant` on
+  `hit.owner` / `band.owner` is a FAIL): that is what makes "one fade" grep-provable.
+  The **peer path is a fade trigger for the same row**, so it routes through the
+  router too — otherwise a peer's canopy crossfades while its trunk stays solid
+  (visible tearing), contradicting "ONE fade".
+- **R-A10-R5 (the look).** Veg rows (`entry.row.veg === 1`) use `DISSOLVE.treeLook`;
+  `'alpha'` → `DS_ALPHA` = the **A4 contract** (transparent flip + alphaTest floor +
+  the opacity tween to `DISSOLVE.dissolveAlpha` = **0.35** = Nicko's ~35% ghost).
+  Solid rows keep `DISSOLVE.look` (`'dither'` today). The `'hide'` arm stays in the
+  resolver, **dormant**.
+- **R-A10-R6 (DS_HIDE is dormant, NOT deleted).** After A10, `DS_HIDE` appears
+  exactly **3×** in `region-manager.js`: (1) the constant line
+  `var DS_CLEAR = 0, DS_DITHER = 1, DS_ALPHA = 2, DS_HIDE = 3;`, (2) the resolver's
+  `'hide'` arm, (3) the ramp span `owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha`.
+  **Zero** occurrences inside the tick's per-hit routing block (the drain).
+- **R-A10-R7 (the config reader basis — the A9 alias law, MIRRORED).** `region-manager.js`
+  line 9 is `var CFG = window.WH_CONFIG;` — the **ROOT**. So `CFG.occluderDissolve.*`
+  in `region-manager.js` is the same wrong-shape read that THREW in A9's erratum:
+  the legal paths there are the block alias `DISSOLVE` (line 2004,
+  `var DISSOLVE = CFG.player.occluderDissolve;`) or `CFG.player.occluderDissolve.*`.
+  In `player.js` the A9 ban stands unchanged (`CFG` IS the player block).
+- **R-A10-R8 (zero new stock-flag machinery).** The alpha look is `dsBoundary`'s
+  EXISTING flip. `dsBoundary` / `dsOpacity` are byte-stable (H16.BOUNDARY /
+  H16.OPACITY); `onBeforeCompile` in `region-manager.js` stays at **4**.
+- **R-A10-R9 (build-time only).** The measurement runs at region build/registration,
+  never in a frame path (H14). No per-frame allocation is added (S-A10-9).
+- **R-A10-R10 (report duties — disclose, do not fix silently).** (i) the
+  measurement's frame/origin assumption (the local XZ origin is the row axis — name
+  any row whose GLB disagrees); (ii) every veg row whose split was REFUSED and
+  therefore still has no band (it still cannot fade); (iii) any row where the
+  `row.r` clamp, not the measurement, set `canopyR`; (iv) that the peer gesture
+  widens with `band.r` (neighbours now fade in leaf-bloom clusters, not trunk discs).
+
+### 11.3 S-A10 — THE SHELL CHECK SET (verbatim; run from the repo root)
+
+S-A10-0 establishes the cwd (`cd /tmp/wh-worldfeat`); every block below runs in
+that same shell, from that same directory. The `# expected` value on each line is
+the pass condition — a different number is a FAIL of that block's W id.
+
+```bash
+cd /tmp/wh-worldfeat
+# ---- S-A10-0  FLOOR: branch, the A10 parent, the parent blobs ----------------
+git branch --show-current                                            # feat/world-visuals
+git merge-base --is-ancestor 6059a98 HEAD && echo PARENT-OK          # PARENT-OK
+git show 6059a98:prototype/js/region-manager.js | sha256sum
+# 2db5b4c038305fca7fdb59b177b5349ef4eebcb5effa72ccd0ad53bca5d6118f
+git show 6059a98:prototype/js/player.js | sha256sum
+# 2c4d589ddb342f27327ca96244e8111cd26b43556d46ddbea663e3412d13ba17
+git show 6059a98:prototype/js/CONFIG.js | sha256sum
+# 05a413963af1c49d159333810b7134a8aff7e68348f76b4c30aa877f0741d8aa
+git status --porcelain                                               # code: EMPTY (spec.md docs only)
+```
+
+```bash
+# ---- S-A10-1  SCOPE: exactly three modified code files ----------------------
+git diff --name-status 6059a98 -- prototype/js prototype/index.html
+# M prototype/js/CONFIG.js
+# M prototype/js/player.js
+# M prototype/js/region-manager.js          (3 lines, no others)
+git diff --numstat 6059a98 -- prototype/js
+# reference scale only (NOT a pass condition): CONFIG.js 1 0 / player.js 1 1 /
+# region-manager.js ~+43 -12
+```
+
+```bash
+# ---- S-A10-2  CONFIG: the treeLook key, default 'alpha', 13 keys ------------
+node -e "var vm=require('vm'),fs=require('fs');var c={window:{}};vm.createContext(c);vm.runInContext(fs.readFileSync('prototype/js/CONFIG.js','utf8'),c);var d=c.window.WH_CONFIG.player.occluderDissolve;console.log('keys='+Object.keys(d).length+' treeLook='+JSON.stringify(d.treeLook)+' dissolveAlpha='+d.dissolveAlpha+' look='+JSON.stringify(d.look)+' spread='+d.overheadBandSpread+' overheadHide='+d.overheadHide+' overheadOpacity='+d.overheadOpacity);"
+# keys=13 treeLook="alpha" dissolveAlpha=0.35 look="dither" spread=3 overheadHide=true overheadOpacity=0
+grep -c "treeLook" prototype/js/CONFIG.js                            # 1
+grep -n "treeLook: 'alpha'" prototype/js/CONFIG.js                   # 1
+grep -c "treeLook" prototype/js/player.js                            # 0
+grep -c "dissolveAlpha: 0.35" prototype/js/CONFIG.js                 # 1 (Nicko's ~35% ghost, unchanged)
+grep -c "enabled: true, look: 'dither'," prototype/js/CONFIG.js      # 1 (solid rows keep dither)
+```
+
+```bash
+# ---- S-A10-3  THE MEASUREMENT + the band's r --------------------------------
+grep -c "WH_P1_7_A10_WHOLETREEFADE_V1" prototype/js/region-manager.js        # 1
+grep -c "function whCanopyExtent(pos, splitY)" prototype/js/region-manager.js # 1
+grep -c "whCanopyExtent(" prototype/js/region-manager.js              # 2 (def + exactly 1 call)
+grep -c "canopyR" prototype/js/region-manager.js                      # 2 (write + read)
+grep -n "r: pieces.canopyR" prototype/js/region-manager.js            # 1 (the band carries the extent)
+grep -c "Math.max(" prototype/js/region-manager.js                    # >= 1 (the row.r clamp, R-A10-R2)
+```
+
+```bash
+# ---- S-A10-4  THE CAPTURE REACH: band.r preferred, spread fallback ---------
+grep -n "reach = (band.r || row.r \* (CFG.occluderDissolve.overheadBandSpread || 3.0)) + padding;" prototype/js/player.js
+# 1  (the A10 reach line, on its own continuation line exactly as A9's was)
+grep -c "reach = row.r \* (CFG.occluderDissolve.overheadBandSpread || 3.0) + padding;" prototype/js/player.js
+# 0  (the A9 reach is GONE — superseded, not shadowed)
+grep -c "overheadBandSpread" prototype/js/player.js                  # 1 (the fallback arm only)
+grep -c "overheadBandSpread" prototype/js/CONFIG.js                   # 1 (the A9 key, untouched)
+```
+
+```bash
+# ---- S-A10-5  BOTH OWNERS: the one-fade router ------------------------------
+grep -c "function dsWantRow(rm, entry, regionId" prototype/js/region-manager.js   # 1
+grep -c "dsWantRow(" prototype/js/region-manager.js                   # 4 (def + trunk hit + overhead hit + peer)
+grep -c "dsWant(this, hit.owner" prototype/js/region-manager.js       # 0 (the trunk-hit path no longer wants the trunk alone)
+grep -c "dsWant(this, band.owner" prototype/js/region-manager.js      # 0 (the overhead path no longer wants the canopy alone)
+grep -c "dsWant(rm, overhead ?" prototype/js/region-manager.js        # 0 (the peer path routes through the router)
+```
+
+```bash
+# ---- S-A10-6  THE LOOK RESOLUTION + DS_HIDE dormancy ------------------------
+grep -c "function dsRowLook(entry" prototype/js/region-manager.js     # 1
+grep -c "treeLook" prototype/js/region-manager.js                     # 1 (inside dsRowLook only)
+grep -c "DISSOLVE.treeLook" prototype/js/region-manager.js            # 1
+grep -c "DISSOLVE.look === 'hide'" prototype/js/region-manager.js     # 1 (dormant, not deleted)
+grep -c "DS_HIDE" prototype/js/region-manager.js                      # 3 (definition + hide arm + ramp span)
+grep -n "var DS_CLEAR = 0, DS_DITHER = 1, DS_ALPHA = 2, DS_HIDE = 3;" prototype/js/region-manager.js  # 1
+```
+
+```bash
+# ---- S-A10-7  THE PEER REACH: overhead peers read band.r -------------------
+grep -c "band.entry.row.r" prototype/js/region-manager.js             # 0 (the trunk-radius peer reach is GONE)
+grep -n "band.hitT, band.r, true" prototype/js/region-manager.js      # 1 (the drain passes the measured extent)
+grep -cE "overhead *\? *band\.r *: *row\.r" prototype/js/region-manager.js   # 1 (the peer circle test)
+```
+
+```bash
+# ---- S-A10-8  CARRY-OVERS: the A9 §10 pins that still hold -----------------
+grep -c "window.WH_GAME.game" prototype/js/player.js                  # 2 (the parked pair — sole .game exception, §8)
+grep -c "window.WH_GAME && window.WH_GAME.regionManager" prototype/js/player.js   # 2 (the §8 live-handle class)
+grep -n "var CFG = window.WH_CONFIG.player;" prototype/js/player.js   # 1 (the A9 reader-basis law)
+grep -c "CFG.player.occluderDissolve" prototype/js/player.js          # 0 (A9 ban: no double-nesting the alias)
+grep -c "CFG.occluderDissolve" prototype/js/region-manager.js         # 0 (R-A10-R7 mirror: rm's CFG is the ROOT)
+grep -n "var CFG = window.WH_CONFIG;" prototype/js/region-manager.js  # 1
+grep -n "var DISSOLVE = CFG.player.occluderDissolve;" prototype/js/region-manager.js  # 1
+grep -c "WH_P1_7_SPLIT_HOOK" prototype/js/region-manager.js           # 1 (the A9 hook marker, untouched)
+```
+
+```bash
+# ---- S-A10-9  HOUSE STYLE, ZERO-ALLOC, ZERO NEW SHADER MACHINERY -----------
+git diff 6059a98 -- prototype/js | grep '^+' | grep -v '^+++' | grep -cE "\b(const|let)\b|=>|^\+ *class |^\+import "
+# 0
+git diff 6059a98 -- prototype/js | grep '^+' | grep -v '^+++' | grep -cE "new [A-Z]|\[\]|\{\}"
+# 0  (no allocation added anywhere, let alone in the frame path)
+git diff 6059a98 -- prototype/js | grep '^+' | grep -c "onBeforeCompile"          # 0
+grep -c "onBeforeCompile" prototype/js/region-manager.js                           # 4 (6059a98 = 4, unchanged)
+node --check prototype/js/region-manager.js && node --check prototype/js/player.js && node --check prototype/js/CONFIG.js && echo NODECHECK-OK
+# NODECHECK-OK
+```
+
+```bash
+# ---- S-A10-10  THE BYTE PINS: game.js + index.html are NOT this round's ----
+git diff 6059a98 -- prototype/js/game.js prototype/index.html                        # EMPTY (no output)
+sha256sum prototype/js/game.js prototype/index.html
+# d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c  prototype/js/game.js
+# 09530cf87cc41092bd0c4887ea7d8c8f822cf41b35281f3875437053aeceec2b  prototype/index.html
+```
+
+### 11.4 PROBE F — the canopy extent, EXECUTED on a hand-computed row
+
+The measurement is the whole point of A10, so it is not grepped: it is
+**executed**. The probe carries its own reference law, extracts the tree's
+`whCanopyExtent` verbatim (R-HOOK-A10a) and runs ten assertions against a
+synthetic 8-vertex row whose canopy radial max is **4.0** while three decoy
+vertices would make a wrong implementation return **5.0**, **7.0** or **3.0**.
+
+```js
+// p17-a10-extent-probe.js — Testerbot P1-7 A10 instrument F (pure text/math).
+// Executes THE CANOPY RADIAL-EXTENT MATH on a synthetic geometry row.
+//   node p17-a10-extent-probe.js --selftest
+//        runs the valspec's reference law (WH_P1_7_A10_WHOLETREEFADE_V1 /
+//        function whCanopyExtent) on a hand-computed row; must print SELFTEST-OK.
+//   node p17-a10-extent-probe.js [repoRoot]
+//        extracts `function whCanopyExtent(pos, splitY)` from
+//        <repoRoot>/prototype/js/region-manager.js (the REQUIRED probe hook,
+//        valspec section 11 R-HOOK-A10a), executes it in a vm with Float32Array
+//        + Math only, and compares against the hand-computed value.
+// No THREE, no DOM, no game boot, no writes.
+var fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+var sha = function (s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); };
+
+/* ---- the synthetic row: trunk flare + a canopy whose radial max is 4.0 ---- */
+/* splitY = 4.5 (the A3 band top of a 10 m tree at trunkTopFrac 0.45).         */
+/* Vertex 2 sits at r = 5.0 but y = 2.0  (trunk: must NOT count).              */
+/* Vertices 3,4 sit at y = 4.5 exactly (trunk by the `y <= splitY` law:       */
+/* r 3.0 and 7.0 must NOT count).                                              */
+/* Canopy radii: 3.0, 4.0, sqrt(2.4^2+3.2^2) = 4.0, sqrt(2) = 1.41421356.      */
+var SPLIT_Y = 4.5;
+var SYN = new Float32Array([
+  0.0, 0.0, 0.0,   // 0 trunk  r 0.0
+  5.0, 2.0, 0.0,   // 1 trunk  r 5.0   <- all-vertex max (discriminator)
+  0.0, 4.5, 3.0,   // 2 trunk  r 3.0   <- y == splitY (boundary, trunk)
+  0.0, 4.5, -7.0,  // 3 trunk  r 7.0   <- y == splitY, the widest trunk vertex
+  3.0, 5.0, 0.0,   // 4 canopy r 3.0
+  0.0, 6.0, -4.0,  // 5 canopy r 4.0   <- the expected max
+  2.4, 7.0, 3.2,   // 6 canopy r 4.0   (3-4-5)
+  1.0, 9.0, 1.0    // 7 canopy r 1.4142135623730951
+]);
+var WANT = 4.0;
+var WANT_ALL_ABOVE = 7.0;   // splitY = -1: every vertex counts, max r = 7.0
+
+/* ---- the reference implementation of the law (executable spec) ---- */
+var REF_SRC = [
+  'function whCanopyExtent(pos, splitY) {',
+  '  var n = (pos.length / 3) | 0, best = 0;',
+  '  for (var i = 0; i < n; i++) {',
+  '    if (pos[i * 3 + 1] <= splitY) continue;',
+  '    var x = pos[i * 3], z = pos[i * 3 + 2];',
+  '    var r = Math.sqrt(x * x + z * z);',
+  '    if (r > best) best = r;',
+  '  }',
+  '  return best;',
+  '}'
+].join('\n');
+
+function loadHook(srcText, label) {
+  var ctx = { Float32Array: Float32Array, Math: Math, Object: Object, Array: Array };
+  vm.createContext(ctx);
+  vm.runInContext(srcText + '\nthis.whCanopyExtent = whCanopyExtent;', ctx, { filename: label });
+  return ctx.whCanopyExtent;
+}
+
+var failures = [];
+function check(id, cond, detail) {
+  console.log('  ' + id + ' = ' + (cond ? 'OK' : 'FAIL') + (detail ? '  (' + detail + ')' : ''));
+  if (!cond) failures.push(id + ' ' + (detail || ''));
+}
+// The synthetic row is a Float32Array: 2.4 / 3.2 are stored rounded, so the
+// 3-4-5 hypotenuse lands on 4.0000001. Tolerance 1e-6 (the discriminators
+// below differ by >= 1.0, so this stays strictly decisive).
+function near(a, b) { return Math.abs(a - b) < 1e-6; }
+
+function runSuite(hook, tag) {
+  console.log('SECTION extent run ' + tag);
+  var before = sha(Array.prototype.join.call(SYN, ','));
+  var ext = hook(SYN, SPLIT_Y);
+  console.log('  splitY = ' + SPLIT_Y + '  extent = ' + ext);
+  check('F1 extent == the hand-computed canopy max (4.0)', near(ext, WANT),
+    'got ' + ext + ' want ' + WANT);
+  check('F2 trunk flare (r 5.0, y 2.0) excluded', !near(ext, 5.0));
+  check('F3 boundary vertex (y == splitY, r 7.0) is TRUNK', !near(ext, 7.0) && !near(ext, 3.0));
+  check('F4 radial max, not a single-axis max (3.0)', !near(ext, 3.0));
+  check('F5 determinism (two calls, same input, same value)', hook(SYN, SPLIT_Y) === ext);
+  var empty = hook(SYN, 99);
+  check('F6 edge: plane above every vertex -> 0 (not -Infinity)', empty === 0, 'got ' + empty);
+  var allAbove = hook(SYN, -1);
+  check('F7 edge: plane below every vertex -> all-vertex max 7.0', near(allAbove, WANT_ALL_ABOVE),
+    'got ' + allAbove);
+  var single = new Float32Array([0.0, 0.0, 0.0, 0.0, 5.0, 0.0]);
+  var s = hook(single, SPLIT_Y);
+  check('F8 edge: one on-axis canopy vertex -> 0, finite', s === 0 && isFinite(s), 'got ' + s);
+  var after = sha(Array.prototype.join.call(SYN, ','));
+  check('F9 source attribute array unmutated (digest before == after)', before === after,
+    before.slice(0, 12) + '..');
+  var neg = new Float32Array([-3.0, 6.0, 0.0, 0.0, 6.0, -4.0]);
+  check('F10 sign-symmetric (negative x measures the same radius)',
+    near(hook(neg, SPLIT_Y), 4.0), 'got ' + hook(neg, SPLIT_Y));
+  return failures.length === 0;
+}
+
+var mode = process.argv[2] || '/tmp/wh-worldfeat';
+if (mode === '--selftest') {
+  var okRef = runSuite(loadHook(REF_SRC, 'reference'), 'reference (instrument liveness)');
+  console.log('SELFTEST-' + (okRef ? 'OK' : 'FAIL'));
+  process.exit(okRef ? 0 : 1);
+}
+
+/* ---- post-build mode: extract the REQUIRED hook from the tree ---- */
+var ROOT = mode;
+var RM = fs.readFileSync(path.join(ROOT, 'prototype/js/region-manager.js'), 'utf8');
+var anchor = 'function whCanopyExtent(pos, splitY)';
+var start = RM.indexOf(anchor);
+console.log('SECTION extract');
+console.log('  file = prototype/js/region-manager.js');
+console.log('  anchor = ' + JSON.stringify(anchor));
+console.log('  anchor hits = ' + (RM.split(anchor).length - 1));
+if (start < 0) {
+  console.log('EXTRACT-FAIL: the REQUIRED A10 probe hook is absent (valspec section 11 R-HOOK-A10a)');
+  process.exit(2);
+}
+/* brace-match the hook body (string/comment aware) */
+var j = RM.indexOf('{', start), depth = 0, mode2 = null, end = -1;
+for (; j < RM.length; j++) {
+  var ch = RM[j], nx = RM[j + 1];
+  if (mode2 === 'line') { if (ch === '\n') mode2 = null; continue; }
+  if (mode2 === 'block') { if (ch === '*' && nx === '/') { mode2 = null; j++; } continue; }
+  if (mode2 === 'sq') { if (ch === '\\') { j++; continue; } if (ch === "'") mode2 = null; continue; }
+  if (mode2 === 'dq') { if (ch === '\\') { j++; continue; } if (ch === '"') mode2 = null; continue; }
+  if (ch === '/' && nx === '/') { mode2 = 'line'; j++; continue; }
+  if (ch === '/' && nx === '*') { mode2 = 'block'; j++; continue; }
+  if (ch === "'") { mode2 = 'sq'; continue; }
+  if (ch === '"') { mode2 = 'dq'; continue; }
+  if (ch === '{') depth++;
+  else if (ch === '}') { depth--; if (depth === 0) { end = j + 1; break; } }
+}
+if (end < 0) { console.log('EXTRACT-UNBALANCED'); process.exit(2); }
+var span = RM.slice(start, end);
+console.log('  hook lines = ' + span.split('\n').length + '  sha256 = ' + sha(span));
+var banned = ['Math.random', 'Date.now', 'performance.now', 'new Date', 'window.',
+  'document.', 'this.', 'crypto', 'row.', 'band.'];
+var dirty = banned.filter(function (t) { return span.indexOf(t) >= 0; });
+console.log('SECTION purity');
+console.log('  banned tokens found = ' + JSON.stringify(dirty));
+var okHook = runSuite(loadHook(span, 'tree hook'), 'tree hook (extracted verbatim)');
+var okPurity = dirty.length === 0;
+console.log('PURITY-' + (okPurity ? 'OK' : 'FAIL'));
+console.log('EXTENT-' + (okHook && okPurity ? 'OK' : 'FAIL'));
+process.exit(okHook && okPurity ? 0 : 1);
+```
+
+Run (instrument liveness, authoring AND post-build):
+`node /tmp/p17/p17-a10-extent-probe.js --selftest` → `SELFTEST-OK`
+Run (this round's hook):
+`node /tmp/p17/p17-a10-extent-probe.js /tmp/wh-worldfeat` → `PURITY-OK`, `EXTENT-OK`
+(exit 2 = `EXTRACT-FAIL`, the hook is absent → **W3 FAIL**, ruling R-HOOK-A10a.)
+
+### 11.5 PROBE G — the capture reach, proven BEHAVIOURALLY
+
+The reach is proven by *which samples capture*, not by a regex: a captured band
+latches `hitT` and links into the `CP_OVERHEAD` chain exactly as the live scan
+relies on. Probe G extracts `cpCaptureOverhead` from `player.js` verbatim, feeds
+it the tree's REAL `overheadBandSpread` (parsed out of `CONFIG.js` through a
+`vm`), and runs nine cases: `band.r` preferred beyond the spread reach, the
+inclusive boundary, the absent/`0` fallback, the world-y gate, the `hitT` latch,
+the chain order, the padding arm, and per-band `row.r`.
+
+```js
+// p17-a10-reach-probe.js — Testerbot P1-7 A10 instrument G (pure text/math).
+// Executes THE CANOPY CAPTURE REACH POLICY on synthetic bands:
+//   reach = (band.r || row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0)) + padding
+//   node p17-a10-reach-probe.js --selftest   (reference law; must print SELFTEST-OK)
+//   node p17-a10-reach-probe.js [repoRoot]   (extracts cpCaptureOverhead from
+//                                            <repoRoot>/prototype/js/player.js)
+// The reach policy is proven BEHAVIOURALLY (which samples capture), not by grep:
+// a captured band latches hitT and links into the CP_OVERHEAD chain, exactly as
+// the live scan relies on. No THREE, no DOM, no game boot, no writes.
+var fs = require('fs'), path = require('path'), vm = require('vm');
+
+/* ---- the reference implementation of the law (executable spec) ---- */
+var REF_SRC = [
+  'function cpCaptureOverhead(bands, x, y, z, padding, t) {',
+  '  for (var i = 0; i < bands.length; i++) {',
+  '    var band = bands[i];',
+  '    if (band.hitT || y < band.bottom || y > band.top) continue;',
+  '    var row = band.entry.row;',
+  '    var dx = x - row.x, dz = z - row.z,',
+  '      reach = (band.r || row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0)) + padding;',
+  '    if (dx * dx + dz * dz > reach * reach) continue;',
+  '    band.hitT = t;',
+  '    band.nextHit = CP_OVERHEAD;',
+  '    CP_OVERHEAD = band;',
+  '  }',
+  '}'
+].join('\n');
+
+var failures = [];
+function check(id, cond, detail) {
+  console.log('  ' + id + ' = ' + (cond ? 'OK' : 'FAIL') + (detail ? '  (' + detail + ')' : ''));
+  if (!cond) failures.push(id + ' ' + (detail || ''));
+}
+
+/* run a capture function in a vm with the module-level CFG + CP_OVERHEAD */
+function loadCapture(srcText, spread, label) {
+  var ctx = {
+    Math: Math,
+    CFG: { occluderDissolve: { overheadBandSpread: spread } },
+    console: { log: function () {} }
+  };
+  vm.createContext(ctx);
+  vm.runInContext('var CP_OVERHEAD = null;\n' + srcText +
+    '\nthis.__cap = cpCaptureOverhead;' +
+    '\nthis.__reset = function () { CP_OVERHEAD = null; };' +
+    '\nthis.__head = function () { return CP_OVERHEAD; };', ctx, { filename: label });
+  return { cap: ctx.__cap, reset: ctx.__reset, head: ctx.__head };
+}
+
+function band(r, rowR, opts) {
+  var o = opts || {};
+  return { entry: { row: { x: o.x || 0, z: 0, r: rowR == null ? 1.0 : rowR } },
+    r: r, bottom: o.bottom == null ? 0 : o.bottom, top: o.top == null ? 10 : o.top,
+    hitT: o.hitT || 0, nextHit: null };
+}
+
+function runSuite(inst, spread, tag) {
+  var cap = inst.cap, reset = inst.reset, head = inst.head;
+  console.log('SECTION reach run ' + tag);
+  console.log('  spread (CFG.player.occluderDissolve.overheadBandSpread) = ' + spread);
+
+  /* R1: band.r is PREFERRED over the spread fallback */
+  reset();
+  var b1 = band(6.0, 1.0);
+  cap([b1], 5.0, 5.0, 0.0, 0, 0.5);
+  check('R1 band.r 6.0 honours a 5.0 m sample (beyond the 3.0 spread reach)',
+    b1.hitT === 0.5, 'hitT=' + b1.hitT);
+
+  /* R2: the band.r boundary is inclusive (<=) */
+  reset();
+  var b2 = band(6.0, 1.0);
+  cap([b2], 6.0, 5.0, 0.0, 0, 0.5);
+  var b2b = band(6.0, 1.0);
+  reset();
+  cap([b2b], 6.0001, 5.0, 0.0, 0, 0.5);
+  check('R2 band.r boundary inclusive at r, exclusive just beyond',
+    b2.hitT === 0.5 && b2b.hitT === 0, 'at=' + b2.hitT + ' beyond=' + b2b.hitT);
+
+  /* R3: r ABSENT -> row.r * spread fallback */
+  reset();
+  var b3a = band(undefined, 1.0);
+  cap([b3a], spread - 0.0001, 5.0, 0.0, 0, 0.5);
+  var b3b = band(undefined, 1.0);
+  reset();
+  cap([b3b], spread + 0.001, 5.0, 0.0, 0, 0.5);
+  check('R3 r absent -> fallback row.r * spread',
+    b3a.hitT === 0.5 && b3b.hitT === 0,
+    'inside=' + b3a.hitT + ' outside=' + b3b.hitT + ' (reach ' + spread + ')');
+
+  /* R4: r === 0 -> the || law routes to the fallback */
+  reset();
+  var b4 = band(0, 1.0);
+  cap([b4], spread - 0.0001, 5.0, 0.0, 0, 0.5);
+  check('R4 r === 0 is falsy -> fallback (no zero-radius band)', b4.hitT === 0.5,
+    'hitT=' + b4.hitT);
+
+  /* R5: the world-y gate [bottom, top] is preserved */
+  reset();
+  var b5 = band(6.0, 1.0, { bottom: 5, top: 10 });
+  cap([b5], 1.0, 4.999, 0.0, 0, 0.5);
+  var b5b = band(6.0, 1.0, { bottom: 5, top: 10 });
+  reset();
+  cap([b5b], 1.0, 10.001, 0.0, 0, 0.5);
+  var b5c = band(6.0, 1.0, { bottom: 5, top: 10 });
+  reset();
+  cap([b5c], 1.0, 5.0, 0.0, 0, 0.5);
+  check('R5 y gate preserved (below/above rejected, bottom inclusive)',
+    b5.hitT === 0 && b5b.hitT === 0 && b5c.hitT === 0.5);
+
+  /* R6: the per-sample hitT latch is preserved (one link per band) */
+  reset();
+  var b6 = band(6.0, 1.0, { hitT: 0.25 });
+  cap([b6], 0.0, 5.0, 0.0, 0, 0.5);
+  check('R6 a latched band is skipped (hitT unchanged)', b6.hitT === 0.25, 'hitT=' + b6.hitT);
+
+  /* R7: the chain links every captured band, last captured at the head */
+  reset();
+  var c1 = band(6.0, 1.0), c2 = band(2.0, 1.0);
+  cap([c1, c2], 1.0, 5.0, 0.0, 0, 0.5);
+  var n = 0, walk = head(), order = [];
+  while (walk) { order.push(walk === c1 ? 'c1' : 'c2'); walk = walk.nextHit; n++; }
+  check('R7 both bands captured, chain head = last captured, len 2',
+    n === 2 && head() === c2 && c2.nextHit === c1, 'len=' + n + ' order=' + order.join('>'));
+
+  /* R8: padding is added to the chosen reach */
+  var pad = 0.5;
+  reset();
+  var b8 = band(undefined, 1.0);
+  cap([b8], spread + pad - 0.0001, 5.0, 0.0, pad, 0.5);
+  var b8b = band(undefined, 1.0);
+  reset();
+  cap([b8b], spread + pad + 0.001, 5.0, 0.0, pad, 0.5);
+  check('R8 padding added to the fallback reach', b8.hitT === 0.5 && b8b.hitT === 0,
+    'inside=' + b8.hitT + ' outside=' + b8b.hitT);
+
+  /* R9: per-band row.r is honoured (no cross-band leakage) */
+  reset();
+  var b9 = band(undefined, 2.0);
+  cap([b9], 2.0 * spread - 0.0001, 5.0, 0.0, 0, 0.5);
+  check('R9 fallback uses the hit band\'s own row.r', b9.hitT === 0.5, 'hitT=' + b9.hitT);
+
+  return failures.length === 0;
+}
+
+var mode = process.argv[2] || '/tmp/wh-worldfeat';
+if (mode === '--selftest') {
+  var okRef = runSuite(loadCapture(REF_SRC, 3.0, 'reference'), 3.0,
+    'reference (instrument liveness)');
+  console.log('SELFTEST-' + (okRef ? 'OK' : 'FAIL'));
+  process.exit(okRef ? 0 : 1);
+}
+
+/* ---- post-build mode: the tree's real spread + the extracted capture ---- */
+var ROOT = mode;
+var configText = fs.readFileSync(path.join(ROOT, 'prototype/js/CONFIG.js'), 'utf8');
+var cctx = { window: {} };
+vm.createContext(cctx);
+vm.runInContext(configText, cctx, { filename: 'CONFIG.js' });
+var block = cctx.window.WH_CONFIG.player.occluderDissolve;
+var spread = block.overheadBandSpread;
+console.log('SECTION config');
+console.log('  overheadBandSpread = ' + spread + '  (fallback arm of the reach)');
+console.log('  overheadHide = ' + block.overheadHide + '  overheadOpacity = ' + block.overheadOpacity);
+
+var PJ = fs.readFileSync(path.join(ROOT, 'prototype/js/player.js'), 'utf8');
+var anchor = 'function cpCaptureOverhead(bands, x, y, z, padding, t)';
+var start = PJ.indexOf(anchor);
+console.log('SECTION extract');
+console.log('  file = prototype/js/player.js');
+console.log('  anchor hits = ' + (PJ.split('function cpCaptureOverhead(').length - 1));
+if (start < 0) {
+  console.log('EXTRACT-FAIL: cpCaptureOverhead absent - the A10 reach cannot be read');
+  process.exit(2);
+}
+var j = PJ.indexOf('{', start), depth = 0, mode2 = null, end = -1;
+for (; j < PJ.length; j++) {
+  var ch = PJ[j], nx = PJ[j + 1];
+  if (mode2 === 'line') { if (ch === '\n') mode2 = null; continue; }
+  if (mode2 === 'block') { if (ch === '*' && nx === '/') { mode2 = null; j++; } continue; }
+  if (mode2 === 'sq') { if (ch === '\\') { j++; continue; } if (ch === "'") mode2 = null; continue; }
+  if (mode2 === 'dq') { if (ch === '\\') { j++; continue; } if (ch === '"') mode2 = null; continue; }
+  if (ch === '/' && nx === '/') { mode2 = 'line'; j++; continue; }
+  if (ch === '/' && nx === '*') { mode2 = 'block'; j++; continue; }
+  if (ch === "'") { mode2 = 'sq'; continue; }
+  if (ch === '"') { mode2 = 'dq'; continue; }
+  if (ch === '{') depth++;
+  else if (ch === '}') { depth--; if (depth === 0) { end = j + 1; break; } }
+}
+if (end < 0) { console.log('EXTRACT-UNBALANCED'); process.exit(2); }
+var span = PJ.slice(start, end);
+console.log('  span lines = ' + span.split('\n').length);
+console.log('  band.r hits in the span = ' + (span.split('band.r').length - 1));
+console.log('  overheadBandSpread hits = ' + (span.split('overheadBandSpread').length - 1));
+
+var okTree = runSuite(loadCapture(span, spread, 'tree capture'), spread, 'tree capture (extracted verbatim)');
+console.log('REACH-' + (okTree ? 'OK' : 'FAIL'));
+process.exit(okTree ? 0 : 1);
+```
+
+Run: `node /tmp/p17/p17-a10-reach-probe.js --selftest` → `SELFTEST-OK`
+Run: `node /tmp/p17/p17-a10-reach-probe.js /tmp/wh-worldfeat` → `REACH-OK`
+(A10-parent state, for contrast: `REACH-FAIL` with R1/R2 failing — `band.r` ignored
+by the A9 reach. That failure IS the live defect A10 closes.)
+
+### 11.6 PROBE H — the A10 structure, by anchored span extraction
+
+The routing/look/dormancy/peer laws are cross-file *structure*, so they get a
+span instrument rather than a pile of greps: every anchor is brace-matched
+(string/comment aware), and the assertion engine is **self-tested against a
+conformant fixture and a mutated one** (`DISCRIMINATION-OK`) so the child can
+never be fooled by a vacuous pass.
+
+```js
+// p17-a10-struct-probe.js — Testerbot P1-7 A10 instrument H (pure text).
+// Asserts the A10 STRUCTURE by anchored, brace-matched span extraction:
+//   the one-fade router, the per-row look resolution, DS_HIDE dormancy,
+//   the peer reach, the band.r registration, and the byte-stable A4 spans.
+//   node p17-a10-struct-probe.js --selftest   (proves the engine PASSes a
+//                                             conformant source and FAILs a
+//                                             non-conformant one)
+//   node p17-a10-struct-probe.js [repoRoot]   (asserts the built tree)
+// No game boot, no THREE, no DOM, no writes.
+var fs = require('fs'), path = require('path'), crypto = require('crypto');
+var sha = function (s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); };
+
+var ANCH = {
+  EXT: 'function whCanopyExtent(pos, splitY)',
+  LOOK: 'function dsRowLook(entry',
+  ROW: 'function dsWantRow(rm, entry, regionId',
+  TICK: 'RegionManager.prototype.tickOccluderDissolve = function (',
+  DRAIN: 'while (band) {',
+  PEERS: 'function dsWantPeers(rm, hit, regionId',
+  REG: 'function dsRegister(rm, regionId, region)',
+  ENTRY: 'entry.overhead = {',
+  SPLIT: 'function splitCanopy(holder, row, seedPhase, ownedSource, geometries)',
+  DEFS: 'var DS_CLEAR = 0, DS_DITHER = 1, DS_ALPHA = 2, DS_HIDE = 3;',
+  BOUNDARY: 'function dsBoundary(owner, state)',
+  DISPOSE: 'function dsRegionDisposed(rm, regionId)',
+  OPACITY: 'function dsOpacity(owner, value)',
+  PIECES: 'function dsInstallPieces(mesh, geo, partition, seedPhase, ownedSource, geometries)',
+  PARTITION: 'function whCanopyPartition(pos, nor, uv, splitY)'
+};
+
+/* the byte-pins: spans A10 must NOT re-author (authoring digests, 6059a98) */
+var PINS = {
+  BOUNDARY: 'f41e8fa0b321a7500928187256847ccea78c08d3a1ac70826d999487153ee287',
+  DISPOSE: 'acc1454c59bbcd0c51774097cb992103893f11b296beae4caf78d6dd51b9c623',
+  OPACITY: 'a278b8947834dcb545fe83dc2805d1599c48b95edcc9ef341e5a1effbac07ca6',
+  PIECES: 'aa9bc625836d4aaed59e599fbca241abc1f01d749f8b0c25514d02bf7871be0f',
+  PARTITION: '173c45440be9d0614cb5795d6c0b535736680e4311520298ad2e02ef67c62f2a'
+};
+
+function count(text, token) { return text.split(token).length - 1; }
+
+/* brace-matched span from an anchor (string/comment aware) */
+function spanAt(text, anchor) {
+  var start = text.indexOf(anchor);
+  if (start < 0) return null;
+  var j = text.indexOf('{', start), depth = 0, mode = null, end = -1;
+  for (; j < text.length; j++) {
+    var ch = text[j], nx = text[j + 1];
+    if (mode === 'line') { if (ch === '\n') mode = null; continue; }
+    if (mode === 'block') { if (ch === '*' && nx === '/') { mode = null; j++; } continue; }
+    if (mode === 'sq') { if (ch === '\\') { j++; continue; } if (ch === "'") mode = null; continue; }
+    if (mode === 'dq') { if (ch === '\\') { j++; continue; } if (ch === '"') mode = null; continue; }
+    if (ch === '/' && nx === '/') { mode = 'line'; j++; continue; }
+    if (ch === '/' && nx === '*') { mode = 'block'; j++; continue; }
+    if (ch === "'") { mode = 'sq'; continue; }
+    if (ch === '"') { mode = 'dq'; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (depth === 0) { end = j + 1; break; } }
+  }
+  return end < 0 ? null : text.slice(start, end);
+}
+/* the block that opens at a `while (band) {` / `if (...) {` anchor */
+function blockAt(text, anchor) {
+  var at = text.indexOf(anchor);
+  if (at < 0) return null;
+  return spanAt(text, text.slice(at, at + anchor.length).replace(/\{$/, '') + '{');
+}
+
+var failures = [];
+function check(id, cond, detail) {
+  console.log('  ' + id + ' = ' + (cond ? 'OK' : 'FAIL') + (detail ? '  (' + detail + ')' : ''));
+  if (!cond) failures.push(id + ' ' + (detail || ''));
+}
+
+function suite(rm, pj, pins, tag) {
+  console.log('SECTION struct run ' + tag);
+  var s = {};
+  Object.keys(ANCH).forEach(function (k) { s[k] = ANCH[k] === ANCH.DRAIN ? blockAt(rm, ANCH.DRAIN) : spanAt(rm, ANCH[k]); });
+  var capSpan = spanAt(pj, 'function cpCaptureOverhead(bands, x, y, z, padding, t)');
+  var missing = Object.keys(s).filter(function (k) { return !s[k]; });
+  check('H0 every anchor resolves (no absent span)', missing.length === 0,
+    missing.length ? 'absent: ' + missing.join(',') : 'anchors=' + Object.keys(ANCH).length);
+
+  check('H1 version marker once', count(rm, 'WH_P1_7_A10_WHOLETREEFADE_V1') === 1,
+    'hits=' + count(rm, 'WH_P1_7_A10_WHOLETREEFADE_V1'));
+  check('H2 the extent hook is declared once (R-HOOK-A10a)',
+    count(rm, ANCH.EXT) === 1, 'hits=' + count(rm, ANCH.EXT));
+  check('H3 the extent law is called exactly once (one call site)',
+    count(rm, 'whCanopyExtent(') === 2, 'hits=' + count(rm, 'whCanopyExtent(') + ' (def + 1 call)');
+  check('H4 canopyR read/written exactly twice (one write, one read)',
+    count(rm, 'canopyR') === 2, 'hits=' + count(rm, 'canopyR'));
+
+  var sp = s.SPLIT || '';
+  check('H5 split span: extent called once + world horizontal scale (matrix[0]/matrix[10]) + Math.max clamp + the canopyR write',
+    count(sp, 'whCanopyExtent(') === 1 && count(sp, 'matrix[0]') >= 1 &&
+    count(sp, 'matrix[10]') >= 1 && count(sp, 'Math.max(') >= 1 && count(sp, 'canopyR') === 1,
+    'call=' + count(sp, 'whCanopyExtent(') + ' m0=' + count(sp, 'matrix[0]') +
+    ' m10=' + count(sp, 'matrix[10]') + ' max=' + count(sp, 'Math.max(') + ' canopyR=' + count(sp, 'canopyR'));
+
+  var en = s.ENTRY || '';
+  check('H6 the overhead band literal carries r (the measured extent)',
+    count(en, 'canopyR') === 1 && /(^|[^A-Za-z0-9_$.])r:/.test(en),
+    'canopyR=' + count(en, 'canopyR') + ' has r:=' + /(^|[^A-Za-z0-9_$.])r:/.test(en));
+
+  var lk = s.LOOK || '';
+  check('H7 the row look resolver: veg reads DISSOLVE.treeLook -> DS_ALPHA; solid keeps DS_DITHER',
+    count(rm, ANCH.LOOK) === 1 && count(lk, 'treeLook') === 1 &&
+    lk.indexOf('DISSOLVE.treeLook') >= 0 && count(lk, 'DS_ALPHA') >= 1 &&
+    count(lk, 'DS_DITHER') >= 1 && count(lk, 'veg') >= 1,
+    'treeLook=' + count(lk, 'treeLook') + ' alpha=' + count(lk, 'DS_ALPHA') +
+    ' dither=' + count(lk, 'DS_DITHER') + ' veg=' + count(lk, 'veg'));
+
+  var rw = s.ROW || '';
+  check('H8 the one-fade router wants BOTH owners under ONE resolved look',
+    count(rm, ANCH.ROW) === 1 && count(rw, 'dsRowLook(') >= 1 && count(rw, 'dsWant(') === 2,
+    'look=' + count(rw, 'dsRowLook(') + ' wants=' + count(rw, 'dsWant('));
+
+  check('H9 the router has exactly 3 call sites (trunk hit + overhead hit + peer)',
+    count(rm, 'dsWantRow(') === 4, 'hits=' + count(rm, 'dsWantRow(') + ' (def + 3)');
+
+  var tk = s.TICK || '';
+  check('H10 the trunk-hit path routes the row (not the trunk owner alone) and no longer assigns a look',
+    count(tk, 'dsWantRow(this, hit,') >= 1 && count(tk, 'dsWant(this, hit.owner') === 0 &&
+    count(tk, '= DS_ALPHA') === 0 && count(tk, '= DS_DITHER') === 0,
+    'row=' + count(tk, 'dsWantRow(this, hit,') + ' trunkOnly=' + count(tk, 'dsWant(this, hit.owner') +
+    ' alphaAssign=' + count(tk, '= DS_ALPHA') + ' ditherAssign=' + count(tk, '= DS_DITHER'));
+
+  var dr = s.DRAIN || '';
+  check('H11 the overhead drain: BOTH owners, peer radius = band.r, DS_HIDE gone (dormant)',
+    count(dr, 'DS_HIDE') === 0 && count(dr, 'dsWantRow(this, band.entry,') >= 1 &&
+    count(dr, 'dsWant(this, band.owner') === 0 && count(dr, 'band.entry.row.r') === 0 &&
+    count(dr, 'band.r') >= 1,
+    'hide=' + count(dr, 'DS_HIDE') + ' row=' + count(dr, 'dsWantRow(this, band.entry,') +
+    ' canopyOnly=' + count(dr, 'dsWant(this, band.owner') + ' trunkR=' + count(dr, 'band.entry.row.r') +
+    ' band.r=' + count(dr, 'band.r'));
+
+  var pe = s.PEERS || '';
+  check('H12 the peer reach reads band.r for overhead peers (the parked section 10 candidate closes)',
+    count(pe, 'dsWantRow(rm, peer,') >= 1 && count(pe, 'dsWant(rm, overhead ?') === 0 &&
+    /overhead\s*\?\s*band\.r\s*:\s*row\.r/.test(pe),
+    'row=' + count(pe, 'dsWantRow(rm, peer,') + ' trunkOnly=' + count(pe, 'dsWant(rm, overhead ?') +
+    ' reach=' + /overhead\s*\?\s*band\.r\s*:\s*row\.r/.test(pe));
+
+  check('H13 DS_HIDE survives exactly 3x (definition + hide look + ramp span) = dormant, not deleted',
+    count(rm, 'DS_HIDE') === 3 && count(rm, ANCH.DEFS) === 1 &&
+    count(rm, "DISSOLVE.look === 'hide'") === 1,
+    'DS_HIDE=' + count(rm, 'DS_HIDE') + ' defs=' + count(rm, ANCH.DEFS) +
+    " hideLook=" + count(rm, "DISSOLVE.look === 'hide'"));
+
+  check('H14 frame-path negative: the measurement never runs per frame',
+    count(tk, 'whCanopyExtent(') === 0 && count(pe, 'whCanopyExtent(') === 0 &&
+    count(capSpan || '', 'whCanopyExtent(') === 0,
+    'tick=' + count(tk, 'whCanopyExtent(') + ' peers=' + count(pe, 'whCanopyExtent(') +
+    ' capture=' + count(capSpan || '', 'whCanopyExtent('));
+
+  check('H15 wrong config basis banned: DISSOLVE alias only (rm CFG is the ROOT)',
+    count(rm, 'CFG.occluderDissolve') === 0, 'hits=' + count(rm, 'CFG.occluderDissolve'));
+
+  if (!pins) {
+    check('H16 byte pins SKIP (instrument selftest has no tree)', true, 'skipped');
+  } else {
+    Object.keys(pins).forEach(function (k) {
+      var text = spanAt(rm, ANCH[k]);
+      var got = text ? sha(text) : 'ABSENT';
+      check('H16.' + k + ' span byte-stable vs 6059a98', got === pins[k],
+        got.slice(0, 16) + ' vs ' + pins[k].slice(0, 16));
+    });
+    check('H16.ONBEFORECOMPILE no new shader hook in region-manager.js',
+      count(rm, 'onBeforeCompile') === 4, 'hits=' + count(rm, 'onBeforeCompile') + ' (6059a98 = 4)');
+  }
+  return failures.length === 0;
+}
+
+/* ---- the selftest fixtures: a conformant excerpt and a mutated one ---- */
+var GOOD = [
+  '// WH_P1_7_A10_WHOLETREEFADE_V1',
+  'var DS_CLEAR = 0, DS_DITHER = 1, DS_ALPHA = 2, DS_HIDE = 3;',
+  'function whCanopyExtent(pos, splitY) {',
+  '  var n = (pos.length / 3) | 0, best = 0;',
+  '  for (var i = 0; i < n; i++) {',
+  '    if (pos[i * 3 + 1] <= splitY) continue;',
+  '    var r = Math.sqrt(pos[i * 3] * pos[i * 3] + pos[i * 3 + 2] * pos[i * 3 + 2]);',
+  '    if (r > best) best = r;',
+  '  }',
+  '  return best;',
+  '}',
+  'function dsRowLook(entry) {',
+  "  if (DISSOLVE.look === 'hide') return DS_HIDE;",
+  "  if (entry.row.veg === 1 && DISSOLVE.treeLook === 'alpha') return DS_ALPHA;",
+  "  if (DISSOLVE.look === 'dither' && whDitherTexture) return DS_DITHER;",
+  '  return DS_ALPHA;',
+  '}',
+  'function dsWant(rm, owner, regionId, state) {',
+  '  owner.state = state;',
+  '}',
+  'function dsWantRow(rm, entry, regionId) {',
+  '  var state = dsRowLook(entry);',
+  '  dsWant(rm, entry.owner, regionId, state);',
+  '  if (entry.overhead) dsWant(rm, entry.overhead.owner, regionId, state);',
+  '}',
+  'function dsWantPeers(rm, hit, regionId, target, dx, dy, dz, hitT, radius, overhead) {',
+  '  var peer = hit.peers[0], row = peer.row, band = peer.overhead;',
+  '  var pr = overhead ? band.r : row.r;',
+  '  if (dx * dx + dz * dz <= pr * pr) dsWantRow(rm, peer, regionId);',
+  '}',
+  'function dsRegister(rm, regionId, region) {',
+  '  var pieces = region.pieces.get(obj);',
+  '  if (pieces) {',
+  '    entry.overhead = { entry: entry, owner: pieces.canopy, r: pieces.canopyR,',
+  '      bottom: row.fy + row.h, top: row.fy + pieces.fullH, hitT: 0, nextHit: null };',
+  '  }',
+  '}',
+  'function splitCanopy(holder, row, seedPhase, ownedSource, geometries) {',
+  '  var matrix = mesh.matrixWorld.elements;',
+  '  parts.canopyR = Math.max(whCanopyExtent(attr.position.array, splitY) *',
+  '    Math.sqrt(matrix[0] * matrix[0] + matrix[10] * matrix[10]), row.r);',
+  '  return parts;',
+  '}',
+  'RegionManager.prototype.tickOccluderDissolve = function (blocker, target, dx, dy, dz, hitT, dt) {',
+  '  var hit = blocker && region && region.byIndex[blocker.index];',
+  '  if (hit) dsWantRow(this, hit, regionId);',
+  '  var band = this.overheadHit;',
+  '  this.overheadHit = null;',
+  '  while (band) {',
+  '    if (DISSOLVE.overheadHide) {',
+  '      dsWantRow(this, band.entry, regionId);',
+  '      dsWantPeers(this, band.entry, regionId, target, dx, dy, dz, band.hitT, band.r, true);',
+  '    }',
+  '    var nextHit = band.nextHit;',
+  '    band = nextHit;',
+  '  }',
+  '  var span = owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha;',
+  '};',
+  'function dsBoundary(owner, state) { return state; }',
+  'function dsRegionDisposed(rm, regionId) { return regionId; }',
+  'function dsOpacity(owner, value) { return value; }',
+  'function dsInstallPieces(mesh, geo, partition, seedPhase, ownedSource, geometries) { return 1; }',
+  'function whCanopyPartition(pos, nor, uv, splitY) { return splitY; }'
+].join('\n');
+
+var BAD = GOOD
+  .replace('  if (hit) dsWantRow(this, hit, regionId);',
+    '  if (hit) dsWant(this, hit.owner, regionId, state);')
+  .replace('      dsWantRow(this, band.entry, regionId);',
+    '      dsWant(this, band.owner, regionId, DS_HIDE);')
+  .replace('band.hitT, band.r, true', 'band.hitT, band.entry.row.r, true')
+  .replace('  var pr = overhead ? band.r : row.r;',
+    '  var pr = row.r;')
+  .replace('  if (dx * dx + dz * dz <= pr * pr) dsWantRow(rm, hit, regionId);',
+    '  if (dx * dx + dz * dz <= pr * pr) dsWant(rm, overhead ? band.owner : hit.owner, regionId, 2);');
+
+var PJ_FIXTURE = 'function cpCaptureOverhead(bands, x, y, z, padding, t) {\n' +
+  '  var reach = (band.r || row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0)) + padding;\n}';
+
+var mode = process.argv[2] || '/tmp/wh-worldfeat';
+if (mode === '--selftest') {
+  console.log('SECTION selftest: conformant fixture must PASS');
+  var okGood = suite(GOOD, PJ_FIXTURE, null, 'GOOD fixture');
+  failures = [];
+  console.log('SECTION selftest: mutated fixture must FAIL');
+  var okBad = suite(BAD, PJ_FIXTURE, null, 'BAD fixture');
+  var discriminated = okGood === true && okBad === false;
+  console.log('DISCRIMINATION-' + (discriminated ? 'OK' : 'FAIL') +
+    '  (good=' + okGood + ' bad=' + okBad + ')');
+  console.log('SELFTEST-' + (discriminated ? 'OK' : 'FAIL'));
+  process.exit(discriminated ? 0 : 1);
+}
+
+var ROOT = mode;
+var rm = fs.readFileSync(path.join(ROOT, 'prototype/js/region-manager.js'), 'utf8');
+var pj = fs.readFileSync(path.join(ROOT, 'prototype/js/player.js'), 'utf8');
+var okTree = suite(rm, pj, PINS, 'tree (region-manager.js + player.js)');
+console.log('STRUCT-' + (okTree ? 'OK' : 'FAIL'));
+process.exit(okTree ? 0 : 1);
+```
+
+Run: `node /tmp/p17/p17-a10-struct-probe.js --selftest` → `DISCRIMINATION-OK`, `SELFTEST-OK`
+Run: `node /tmp/p17/p17-a10-struct-probe.js /tmp/wh-worldfeat` → `STRUCT-OK` (H0..H16 all OK)
+
+### 11.7 Instrument liveness record (authoring, parent `6059a98` + a conformant fixture)
+
+```bash
+mkdir -p /tmp/p17
+# paste each §11.4-§11.6 body between the heredoc marker of the same name
+cat > /tmp/p17/p17-a10-extent-probe.js <<'A10_F_EOF'
+… §11.4 …
+A10_F_EOF
+cat > /tmp/p17/p17-a10-reach-probe.js  <<'A10_G_EOF'
+… §11.5 …
+A10_G_EOF
+cat > /tmp/p17/p17-a10-struct-probe.js <<'A10_H_EOF'
+… §11.6 …
+A10_H_EOF
+node --check /tmp/p17/p17-a10-extent-probe.js
+node --check /tmp/p17/p17-a10-reach-probe.js
+node --check /tmp/p17/p17-a10-struct-probe.js
+node /tmp/p17/p17-a10-extent-probe.js --selftest     # SELFTEST-OK
+node /tmp/p17/p17-a10-reach-probe.js  --selftest     # SELFTEST-OK
+node /tmp/p17/p17-a10-struct-probe.js --selftest     # DISCRIMINATION-OK / SELFTEST-OK
+```
+
+| instrument, against the A10-PARENT tree (`6059a98`) | output | reading |
+|---|---|---|
+| `node --check` ×3 (the probes) | exit 0 | instruments are syntactically clean |
+| `p17-a10-extent-probe.js --selftest` | `SELFTEST-OK` (F1-F10 OK; extent `4.000000095367432` at `splitY` 4.5, the Float32-stored 3-4-5 hypotenuse) | the reference law runs |
+| `p17-a10-extent-probe.js /tmp/wh-worldfeat` | `EXTRACT-FAIL`, exit 2 (anchor hits 0) | the hook is absent — the correct PRE-build state |
+| `p17-a10-reach-probe.js --selftest` | `SELFTEST-OK` (R1-R9 OK) | the reference reach policy runs |
+| `p17-a10-reach-probe.js /tmp/wh-worldfeat` | `REACH-FAIL`, exit 1 — R1/R2 FAIL, `band.r` hits in the span = 0 | the A9 reach ignores `band.r`: the defect, caught |
+| `p17-a10-struct-probe.js --selftest` | `DISCRIMINATION-OK` (good=true bad=false), `SELFTEST-OK` | the engine passes a conformant source AND fails a mutated one |
+| `p17-a10-struct-probe.js /tmp/wh-worldfeat` | `STRUCT-FAIL`, exit 1 — H0-H13 FAIL (H0: the `EXT`/`LOOK`/`ROW` anchors are absent; `canopyR` 0, `treeLook` 0, `dsWantRow` 0, `DS_HIDE` 5), H14/H15 and every H16 pin already OK | A10 is absent; the byte pins already hold |
+
+**Satisfiability proof (no false-FAIL risk).** A conformant fixture was built
+OUTSIDE the repo (`/tmp/p17_a10/sim`, a copy of the three files with the A10 shape
+hand-applied per §11.2 — never touched in the worktree) and every instrument and
+every shell pin was run against it: `EXTENT-OK`, `REACH-OK`, `STRUCT-OK` (H0-H16
+all OK), and the shell set at exactly the counts stated above (marker 1, `canopyR`
+2, `DS_HIDE` 3, `dsWantRow(` 4, `treeLook` 1/1/0, the A10 reach line 1 / the A9 line
+0, `band.entry.row.r` 0, `keys=13 treeLook="alpha" dissolveAlpha=0.35 look="dither"`).
+The check set is therefore **satisfiable and discriminating**: it passes a correct
+A10 build and fails both the A10-parent tree and a mutated fixture.
+The fixture's diff scale (reference only, not a condition): `region-manager.js`
+≈ +43/−12, `player.js` +1/−1, `CONFIG.js` +1/−0.
+
+### 11.8 THE W-CHECK TABLE — and the machine-decidable verdict rule
+
+| id | name | pass condition |
+|---|---|---|
+| **W0** | FLOOR | S-A10-0 all as commented; the three probes `node --check` clean and all three `--selftest` runs `SELFTEST-OK` (`DISCRIMINATION-OK` for H) |
+| **W1** | SCOPE FENCE | S-A10-1: exactly three modified code files, nothing else (a 4th file, a new asset, a `builds/` artefact = FAIL) |
+| **W2** | CONFIG `treeLook` | S-A10-2: `keys=13 treeLook="alpha" dissolveAlpha=0.35 look="dither" spread=3`, the key once in CONFIG.js, **0** in player.js, `dissolveAlpha: 0.35` intact |
+| **W3** | THE MEASUREMENT | S-A10-3 (marker 1, hook 1, 2 call-sites-worth, `Math.max(` ≥ 1) **+** probe F `PURITY-OK`+`EXTENT-OK` **+** H2/H3/H5 (one call site, the horizontal-scale read, the clamp) |
+| **W4** | THE BAND'S `r` | S-A10-3 `r: pieces.canopyR` = 1 and `canopyR` = 2 **+** H4/H6 (the band literal carries `r`, nothing else) |
+| **W5** | THE CAPTURE REACH | S-A10-4 **+** probe G `REACH-OK` (band.r preferred, absent/`0` fallback, gates preserved) |
+| **W6** | BOTH OWNERS, ONE FADE | S-A10-5 **+** H8/H9/H10/H11 (router wants two owners under one resolved state; trunk-hit and overhead-hit both route the ROW; peer routes the row) |
+| **W7** | THE ROW LOOK | S-A10-6 (resolver once, `DISSOLVE.treeLook` once, `DISSOLVE.look === 'hide'` once, `dissolveAlpha` 0.35) **+** H7 (veg→alpha, solid→dither) **+** H10 (no look assigned outside the resolver) |
+| **W8** | `DS_HIDE` DORMANT | S-A10-6 (`DS_HIDE` = 3, the definition line byte-stable) **+** H11 (`DS_HIDE` = 0 inside the drain) **+** H13 (the three named sites); the child QUOTES them |
+| **W9** | THE PEER REACH | S-A10-7 (`band.entry.row.r` = 0, `band.hitT, band.r, true` = 1, the ternary = 1) **+** H12; the §10 PARKED CANDIDATE is declared CLOSED in the run record |
+| **W10** | THE A4 MACHINERY UNTOUCHED | H16.BOUNDARY + H16.OPACITY + H16.ONBEFORECOMPILE (rm still 4) **+** S-A10-9's `onBeforeCompile` added-lines = 0 |
+| **W11** | A9 CARRY-OVERS | S-A10-8 all as commented (§8 parked pair = 2, the two live-handle resolves, the A9 alias ban = 0, its R-A10-R7 mirror = 0, `WH_P1_7_SPLIT_HOOK` still 1) |
+| **W12** | HOUSE STYLE / ZERO-ALLOC | S-A10-9's two added-line censuses = 0 **+** H14 (the measurement in no frame path) |
+| **W13** | BYTE PINS | S-A10-10: `game.js` + `index.html` diffs EMPTY at the two frozen sha256s **+** `NODECHECK-OK` |
+| **W14** | LIFECYCLE UNCHANGED | H16.DISPOSE / H16.PIECES / H16.PARTITION byte-stable (the split's dispose + geometry paths are not re-authored) |
+| **W15** | playtest acceptance | **SKIP** — pre-consented (spec §0/§4, §5): Nicko's playtest is the bar; no harness, no browser |
+
+**THE VERDICT RULE (machine-decidable, no discretion).**
+
+```
+W0..W14 are BLOCKING. W15 is the ONLY pre-consented SKIP.
+VERDICT = PASS  iff every W0..W14 reports PASS and W15 reports SKIP.
+Any single FAIL  =>  VERDICT: FAIL, with every failed id listed and its
+                     offending line QUOTED (never a line number alone, §5).
+A check is decided by ITS instrument. Replacing probe F/G/H with an
+"equivalent-looking" grep, or re-deriving a pinned number, is a FAIL of that
+check (the §10 erratum law: "the grep set above is the only detector").
+A check that fails twice: STOP and hand the exact error to IO (§5); never
+iterate a third time without IO. Git stays READ-ONLY; no game, no browser, no
+harness (§0).
+```
+
+### 11.9 CLOSING VERDICT JSON TEMPLATE (binding the five tree hashes)
+
+The verdict child fills this in verbatim. The **two** unchanged files carry
+absolute hashes (they are frozen); the **three** touched files carry the hashes
+the child measures on the built tree.
+
+```json
+{
+  "gate": "P1-7 overhead canopy — AMENDMENT A10 (whole-tree fade), closing verdict run",
+  "validator": "testerbot",
+  "amendment": "A10",
+  "verdict": "<PASS | FAIL>",
+  "counts": { "checks_total": 16, "blocking": 15, "pass": "<n>", "fail": "<n>", "skip": 1, "skip_ids": ["W15"] },
+  "repo": "/tmp/wh-worldfeat",
+  "branch": "feat/world-visuals",
+  "head": "<git rev-parse HEAD>",
+  "a10_parent": "6059a98",
+  "parent_tree_sha256": {
+    "prototype/js/region-manager.js": "2db5b4c038305fca7fdb59b177b5349ef4eebcb5effa72ccd0ad53bca5d6118f",
+    "prototype/js/player.js": "2c4d589ddb342f27327ca96244e8111cd26b43556d46ddbea663e3412d13ba17",
+    "prototype/js/CONFIG.js": "05a413963af1c49d159333810b7134a8aff7e68348f76b4c30aa877f0741d8aa"
+  },
+  "tree_sha256": {
+    "prototype/js/region-manager.js": "<measured>",
+    "prototype/js/player.js": "<measured>",
+    "prototype/js/CONFIG.js": "<measured>",
+    "prototype/js/game.js": "d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c",
+    "prototype/index.html": "09530cf87cc41092bd0c4887ea7d8c8f822cf41b35281f3875437053aeec2b"
+  },
+  "tree_bytes_lines": {
+    "prototype/js/region-manager.js": { "lines": "<n>", "bytes": "<n>" },
+    "prototype/js/player.js": { "lines": "<n>", "bytes": "<n>" },
+    "prototype/js/CONFIG.js": { "lines": "<n>", "bytes": "<n>" },
+    "prototype/js/game.js": { "lines": 3760, "bytes": 172049 },
+    "prototype/index.html": { "lines": 88, "bytes": 3938 }
+  },
+  "diff_numstat": { "prototype/js/CONFIG.js": ["<+>", "<->"], "prototype/js/player.js": ["<+>", "<->"], "prototype/js/region-manager.js": ["<+>", "<->"] },
+  "probes": {
+    "path": "/tmp/p17",
+    "node_check": "<n>/<n> exit 0",
+    "extent": "<SELFTEST-OK | EXTENT-OK / PURITY-OK>",
+    "reach": "<SELFTEST-OK | REACH-OK>",
+    "struct": "<SELFTEST-OK / DISCRIMINATION-OK | STRUCT-OK>",
+    "hook_sha256": "<sha256 of the extracted whCanopyExtent span>"
+  },
+  "pinned_numbers": {
+    "occluderDissolve_keys": 13,
+    "treeLook": "alpha",
+    "dissolveAlpha": 0.35,
+    "overheadBandSpread": 3.0,
+    "dsHidden_sites": ["constant line", "dsRowLook 'hide' arm", "the ramp span"],
+    "dsWantRow_call_sites": 3,
+    "peer_reach": "band.r for overhead peers"
+  },
+  "deviations": ["<every extra hunk, every disclosure per R-A10-R10, or 'none'>"],
+  "next": "IO owns commit + push of the three files, the valspec state-line flip, and the v8-playable rebuild; Nicko owns playtest acceptance (W15)."
+}
+```
+
+---
+
+VERDICT: PENDING
+(the A10 state line — the POST-BUILD verdict child flips THIS line to
+`VERDICT: PASS` or `VERDICT: FAIL`. The two earlier `^VERDICT: ` lines — §5's
+report specimen and §8's P1-7 state line — stay untouched: §8 remains the state
+line of the P1-7/A9 rounds, this one is the state line of A10.)

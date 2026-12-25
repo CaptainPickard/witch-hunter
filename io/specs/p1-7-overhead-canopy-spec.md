@@ -49,6 +49,26 @@ added by P1-7 must use `window.WH_GAME && window.WH_GAME.regionManager`
   band registration side (region-manager) is untouched. The valspec's A9
   section carries the rescope checks; nothing else in the pair's contract
   surface moves.
+- P1-7-A10 (12-25, IO ruling at Nicko's second live report "Still not
+  working with the canopy", with his clarify answers): WHOLE-TREE FADE.
+  His choices: the alpha look (smooth crossfade, no stipple) for trees, at
+  a partial ghost of ~35% visible and holding while covering. A9's 3x
+  trunk-radius reach proved too small for real leaf footprints; A10
+  replaces the guess with MEASUREMENT: (1) rm at split/registration
+  computes each tree's ACTUAL canopy radial extent (max sqrt(dx^2+dz^2)
+  over the canopy partition vertices; the split pass already touches the
+  arrays - one additional bounded pass, zero alloc) and stores it as the
+  overhead band's r; (2) the capture reach = (band.r || row.r * spread)
+  + padding; (3) the DRIVER routes any tree-row band hit (trunk OR
+  canopy) to BOTH owners (trunk + canopy pieces) as ONE fade in the
+  ROW LOOK; the row look resolution: veg rows take the new CONFIG key
+  `treeLook` (default 'alpha' = the smooth crossfade at
+  dissolveAlpha 0.35 = his chosen ~35% ghost); solid rows keep 'dither';
+  the DS_HIDE path goes dormant (wired off by the routing, not deleted);
+  (4) the overhead PEER reach uses band.r (the parked peer-radii finding
+  closes here). Files: rm + player.js + CONFIG.js; the split itself stays
+  (pieces render, shared triggers). The alpha look's machinery is the
+  A4 contract (transparent flip + opacity tween).
 - The PULL's existing veg-row band (trunk top = 0.45 * height) is FROZEN:
   identical circles, identical pull behavior on the trunk band. The split
   fraction derives from the SAME CONFIG key (cameraPull.trunkTopFrac) - the
