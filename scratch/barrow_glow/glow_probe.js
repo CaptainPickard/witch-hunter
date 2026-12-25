@@ -21,8 +21,76 @@ const scales=[5.27,5.27,2.95,2.95,3.37,5.2,1.6,1.4,1.8,2.1,1.4,2.4,1.6,1.5,1.1,1
 const expected=table.map((t,i)=>({ ...coords(t,3),scale:scales[i],cullM:120,
  ...(i<5?{sy:[19.48,19.26,16.88,16.69,16.88][i],sz:2,y:-0.4,wall:[6,6,3,3,4][i]}:{}),
  ...(i===6?{y:7,noCollide:true}:{}),...(i>=16?{tint:0x6f7a4a}:{}) }));
-const matches=post.filter((r,i)=>require('util').isDeepStrictEqual(r,expected[i])).length;
-check(1,post.length===20 && expected.length===20 && matches===20 && hook.x===-163.4 && hook.z===-202.6,`${matches}/${post.length} installed rows match banked POST and original keys; hook ${hook.x},${hook.z}`);
+// BARROW-A3: read native bounds from the identity meshes used by assets.js:435-446.
+const assets=read('../../prototype/js/assets.js');
+const base=Number(door.match(/barrowGlow:\s*\{[^}]*?yBase:\s*([\d.]+)/)[1]);
+const frac=Number(text.match(/trunkTopFrac:\s*([\d.]+)/)[1]);
+const wallH=Number(text.match(/boundaryWall: \{[\s\S]*?heightM: ([\d.]+)/)[1]);
+function nativeHeight(name){
+ const path=assets.match(new RegExp(`^ +${name}: '([^']+)'`,'m'))?.[1];
+ if(!path) return null;
+ let data;
+ try {data=require('fs').readFileSync(require('path').join(__dirname,'../..',path));}
+ catch(e){if(e.code==='ENOENT') return null; throw e;}
+ if(data.toString('ascii',0,4)!=='glTF' || data.toString('ascii',16,20)!=='JSON') return null;
+ const g=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+ const node=g.nodes[0], primitives=g.meshes[0].primitives;
+ if(g.nodes.length!==1 || node.mesh!==0 || primitives.length!==1 ||
+    ['matrix','rotation','scale','translation','skin'].some(k=>k in node) || primitives[0].targets) return null;
+ const a=g.accessors[primitives[0].attributes.POSITION];
+ const h=a?.max?.[1]-a?.min?.[1];
+ return Number.isFinite(h) && h>=0 ? h : null;
+}
+const native={bramble:nativeHeight('bramble'),graveMound:nativeHeight('graveMound')};
+// region-manager.js:442-448,480-485,519-530,545: wall, trunk and solid laws.
+const height=r=>r.wall?wallH:native[r.asset]==null?null:native[r.asset]*r.scale*(r.asset==='bramble'?frac:1);
+const key=r=>`${r.asset}:${r.x},${r.z}`;
+const forced='whWallB:-163.3,-200';
+const allowed=new Set([forced,'bramble:-159.1,-206.6','graveMound:-158.9,-204.8']);
+const blocks=r=>height(r)!==null && height(r)>=base;
+const remove=r=>key(r)===forced || blocks(r);
+const before=process.argv.includes('--pre');
+const bank=expected.filter(r=>before || !allowed.has(key(r)) || !remove(r));
+const matches=post.filter((r,i)=>require('util').isDeepStrictEqual(r,bank[i])).length;
+check(1,base===1.2 && post.length===bank.length && expected.length===20 && matches===bank.length && hook.x===-163.4 && hook.z===-202.6,`${matches}/${post.length} installed rows match ${before?'full':'removal-adjusted'} bank and original keys; hook ${hook.x},${hook.z}`);
+if(process.argv.includes('--los')){
+ const origin={x:Number(door.match(/doorX:\s*([-\d.]+)/)[1]),z:Number(door.match(/planeZ:\s*([-\d.]+)/)[1])};
+ const length=d(origin,hook), ux=(hook.x-origin.x)/length, uz=(hook.z-origin.z)/length;
+ function project(p){
+  const x=p.x-origin.x,z=p.z-origin.z,along=x*ux+z*uz,perp=Math.abs(x*uz-z*ux);
+  return {along,perp,segment:Math.hypot(perp,Math.max(0,-along,along-length))};
+ }
+ // Ground footprints per region-manager.js colliderRadius and wall circles.
+ // Widths: gen_den_sw.py, cc-c17/ledger2_probe.js, IO world-r5 implementation.
+ const width={whWallA:1.899,whWallB:1.899,bramble:1.778,graveMound:1.9345};
+ const wallRadius=Number(text.match(/boundaryWall: \{[\s\S]*?collider: \{ r: ([\d.]+)/)[1]);
+ function intersects(r){
+  if(d(r,hook)>6) return false;
+  if(!width[r.asset]) throw Error(`Missing footprint: ${r.asset}`);
+  const span=width[r.asset]*r.scale;
+  if(!r.wall) return project(r).segment<=1.5+span/2*(r.asset==='bramble'?0.25:1);
+  for(let i=0;i<r.wall;i++){
+   const t=((i+0.5)/r.wall-0.5)*span;
+   if(project({x:r.x+t*Math.cos(r.rotY),z:r.z-t*Math.sin(r.rotY)}).segment<=1.5+wallRadius) return true;
+  }
+  return false;
+ }
+ const hits=post.filter(intersects),cut=expected.filter(intersects).filter(remove);
+ if(cut.length>3 || cut.some(r=>!allowed.has(key(r))) || !cut.some(r=>key(r)===forced)) throw Error('STOP: removal set outside R1/R2');
+ console.log(`LOS ${origin.x},${origin.z} -> ${hook.x},${hook.z}; length ${f(length)} m; half-width 1.5 m; centre limit 6.0 m; ${hits.length}/${post.length} hits`);
+ for(const r of hits){
+  const {perp,along}=project(r);
+  console.log(`${r.asset} x=${r.x} z=${r.z} yaw=${r.rotY} perp=${f(perp)} m along=${f(along)} m hook=${f(d(r,hook))} m h=${height(r)??'unknown'} m ${remove(r)?'REMOVE':'KEEP'}`);
+ }
+ const kept=hits.filter(r=>!remove(r));
+ console.log('Disclosure (short or unknown): '+(kept.map(r=>`${key(r)} h=${height(r)??'unknown'} m`).join('; ')||'none'));
+ check('LOS',before?hits.filter(remove).length===cut.length:!hits.some(remove),`${hits.filter(blocks).length} occluders >= ${base} m; authorized removals ${cut.length}`);
+ if(!before){
+  const a=post.find(r=>key(r)==='whWallA:-167,-201.1');
+  const next=post.filter(r=>r!==a && (r.wall || r.asset==='cemeteryGate')).sort((b,c)=>d(a,b)-d(a,c))[0];
+  console.log(`Facade ${key(a)} nearest ${key(next)} ${f(d(a,next))} m; stranded=${d(a,next)>8}`);
+ }
+}
 // gen_den_sw.py:50-55: equal 10 m facade runs, local X = (cos yaw,-sin yaw).
 function gap(rs){
  const [a,b]=rs, nx=Math.sin(a.rotY),nz=Math.cos(a.rotY);
@@ -40,8 +108,8 @@ const dot=a.nx*b.nx+a.nz*b.nz;
 check(4,Math.abs(dot+1)<1e-9,`normal (${f(a.nx)},${f(a.nz)}) -> (${f(b.nx)},${f(b.nz)}), dot ${f(dot)}`);
 const norm=post.map(r=>((r.x-k.x)/k.rx)**2+((r.z-k.z)/k.rz)**2);
 const count=norm.filter(v=>v<1).length;
-check(5,k.regionId==='forest_of_the_old_king' && k.x===-156.2 && k.z===-207.3 && k.rx===16 && k.rz===15 && count===20 && post.length===20,`ellipse ${count}/${post.length}, worst ${Math.max(...norm).toFixed(6)} < 1`);
-function nearest(rs){return rs.flatMap((r,i)=>corridor.map(c=>({dist:d(c,r),pair:`${r.asset} L${(rs===pre?1159:first)+i} to ${c.asset}`}))).sort((a,b)=>a.dist-b.dist)[0];}
+check(5,k.regionId==='forest_of_the_old_king' && k.x===-156.2 && k.z===-207.3 && k.rx===16 && k.rz===15 && count===bank.length && post.length===bank.length,`ellipse ${count}/${post.length}, worst ${Math.max(...norm).toFixed(6)} < 1`);
+function nearest(rs){return rs.flatMap((r,i)=>corridor.map(c=>({dist:d(c,r),pair:`${r.asset} L${rs===pre?1159+i:first+expected.findIndex(e=>key(e)===key(r))} to ${c.asset}`}))).sort((a,b)=>a.dist-b.dist)[0];}
 const p=nearest(pre),q=nearest(post);
 check(6,new Set(corridor.map(c=>c.x)).size===4 && q.dist>=3,`${f(p.dist)} m (${p.pair}) -> ${f(q.dist)} m (${q.pair}), ${corridor.length} props`);
 const glow=door.match(/barrowGlow:\s*(\{[^}]+})/),obj=glow && parse(glow[1].replace(/\/\/[^\n]*/g,''));
