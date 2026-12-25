@@ -49,7 +49,7 @@ ordered opaque silhouette in `player.js` + one `CONFIG.js` block (B1).
 | `CONFIG.js` | 5502 lines, sha256 `e69d5519665a53723832745bd6149828839e553d053d4eeae6b92395db66287a` |
 | `game.js` | 3760 lines, sha256 `d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c` |
 | `game.js:110` (renderer) | `var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false });` |
-| `game.js:110` sha256 | `ecdd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56` |
+| `game.js:110` sha256 | `ecd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56` |
 | `prototype/vendor/three.classic.js` | sha256 `9a14fed2d1a8413edf623cae96008e3433964ab421340f89a0316716ec8e5a1a` (r185) |
 | `prototype/index.html` | 88 lines, `<script` count 38 (frozen) |
 | `prototype/builds/` | `v1-playable.html`, `v2-playable.html`, `v8-playable.html` (IO's job; not this round) |
@@ -59,7 +59,7 @@ ordered opaque silhouette in `player.js` + one `CONFIG.js` block (B1).
 
 ```
 game.js (whole)   d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c
-game.js line 110  ecdd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56
+game.js line 110  ecd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56
 ```
 
 Both were computed this wake with
@@ -308,8 +308,8 @@ CASES.forEach(function (c) {
     // L3 verified-clear unless the floor itself binds
     if (applied > CFG.camMinDistance + 1e-6 &&
         isBlocked(new V3(want.x, want.y, want.z), c.circles)) bad.push('L3 final point still blocked');
-    // L4 never beyond the last clear pass-1 sample
-    if (I >= 1 && applied > (I / CP.samples) * effExpected + 1e-6) bad.push('L4 beyond last clear sample');
+    // L4 never beyond the last clear pass-1 sample  [P1-5-A2 authorized: floor carve]
+    if (I >= 1 && applied > CFG.camMinDistance + 1e-6 && applied > (I / CP.samples) * effExpected + 1e-6) bad.push('L4 beyond last clear sample');
     if (I === 0 && Math.abs(applied - CFG.camMinDistance) > 1e-6) bad.push('L4 I==0 must be floor-exact');
   }
   // L6 contract shape
@@ -424,18 +424,22 @@ no lingering clone), V13 (D: ghost never tints the body), V20 (all, Nicko).
 ```bash
 cd /tmp/wh-worldfeat
 git rev-parse --abbrev-ref HEAD            # feat/world-visuals
-git log -1 --format=%h                     # 72bc699 — Devbot never commits, so HEAD must not move
+git log -1 --format=%h                     # print HEAD (P1-5-A8: may have moved for IO doc commits)
 git -c core.fsmonitor=false status --porcelain
 node --check prototype/js/player.js
 node --check prototype/js/CONFIG.js
 sed -n '110p' prototype/js/game.js | sha256sum
 ```
 
-PASS requires: branch `feat/world-visuals`; **HEAD still `72bc699` and
-`git status` non-empty only with the round's own changes** (HEAD must not have
-moved — a new commit here means the no-git law was broken: FAIL and escalate to
-IO); `node --check` exit 0 for both touched files; the game.js:110 digest equals
-`ecdd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56`.
+PASS requires: branch `feat/world-visuals`; **`git diff 72bc699 --name-status`
+contains ONLY the allowed set: `M prototype/js/player.js`, `M prototype/js/CONFIG.js`,
+`??`/`A` entries under `scratch/p1_5/`, and `A`/`M io/specs/p1-5-camera-visibility-*.md`
+(IO gate paperwork commits 959a0bf/e72ac45 + the amendment commit — nothing else)**;
+(P1-5-A8 authorized: rebase the verdict pin onto the CURRENT tip — `git log
+72bc699..HEAD --oneline` must contain ONLY `docs:(P1-5)` commits made by IO;
+the no-git law binds Devbot and validator children, NOT IO); `node --check`
+exit 0 for both touched files; the game.js:110 digest equals
+`ecd6896fa38272ed85b36511d62bed41f8b0caaf3335c076ecdbee27eafd1b56`.
 
 Also record (these feed V16-V19): `git status --porcelain`, `git diff --stat 72bc699`,
 `git diff --name-status 72bc699`, and the created-vs-modified split
@@ -505,7 +509,10 @@ direction").
 Probe L3: for every non-clear case, if `applied > camMinDistance` then the applied
 point must not be inside any circle; if `applied == camMinDistance` the point may
 be inside (the floor is law, e.g. P4 at 3.0 m sits in the yew by construction).
-L4: `applied ≤ (I/N)·7.0` (never beyond the last clear pass-1 sample), and for
+L4: `applied ≤ (I/N)·7.0` (never beyond the last clear pass-1 sample) **when
+`applied > camMinDistance`** (P1-5-A2 authorized: the floor carve — when the
+camMinDistance floor binds, L1+L2 carry the contract; the floor is law and may
+legitimately place `want` beyond the last clear sample, e.g. P3/P4/P8), and for
 `I == 0` exactly `applied == camMinDistance`.
 All 14 lines must read `PASS`; quote any `FAIL[...]` verbatim from the probe.
 
@@ -571,8 +578,12 @@ The probe's `SECTION geometry` line is Testerbot's own math, independent of
 Devbot's code. It must print exactly:
 
 ```
-pitchCap=12.164428 effDist_expected=7.000000 want0={"x":0,"y":5.222246,"z":6.490287} seg=7.000000 spacing=1.166667 camMinDistance=3
+pitchCap=12.164428 effDist_expected=7.000000 want0={"x":0,"y":5.222246153911384,"z":6.490286981967512} seg=7.000000 spacing=1.166667 camMinDistance=3
 ```
+
+(P1-5-A3 authorized: the expected line now carries the probe's full-precision
+JSON floats — Node's own serialization; the rounded form was a legacy-literal
+typo. Any OTHER change to the constants remains STOP-and-report.)
 
 If it differs, the **CONFIG camera constants moved** (they are out of scope for
 this round): STOP, report to IO, and do not silently re-derive — every number in
@@ -594,8 +605,10 @@ near cameraPull" — `WH_CONFIG.player.silhouette`, not `world.*`);
 `typeof silhouette.hex === 'number'`, integer, `0 ≤ hex ≤ 0xFFFFFF`
 (spec §3 B1 proposes `0x262b20` = `2501408`; the exact hex is **Nicko's tuning
 surface** — a different in-range hex is PASS *with disclosure*, an out-of-range or
-string colour is FAIL); `cameraPull` JSON byte-equal to
-`{"enabled":true,"camRadiusM":0.45,"skinM":0.30,"samples":6,"trunkTopFrac":0.45,"minFloor":0.0}`;
+string colour is FAIL); (P1-5-A4 authorized: JSON-serialized values, not source-literal spelling —
+`vm` prints shortened decimals.)
+`cameraPull` JSON value-equal to
+`{"enabled":true,"camRadiusM":0.45,"skinM":0.3,"samples":6,"trunkTopFrac":0.45,"minFloor":0}`;
 the `CONFIG.js` diff hunk contains **only** the silhouette block insert (plus at
 most comment lines) — any other key add/remove/reorder = FAIL.
 
@@ -696,15 +709,31 @@ cat > /tmp/p15/control.txt <<'CTL'
 api_key = "fake-positive-control-not-real-12345678"
 -----BEGIN RSA PRIVATE KEY-----
 CTL
-grep -qP -f /tmp/p15/patterns.txt /tmp/p15/control.txt && echo "control=MATCH(ok)" || echo "control=BROKEN(pattern set dead - fix before judging)"
-git diff 72bc699 -- prototype/js/player.js prototype/js/CONFIG.js | grep -E '^\+' \
-  | grep -P -f /tmp/p15/patterns.txt || echo "diff=CLEAN"
-grep -rInP -f /tmp/p15/patterns.txt scratch/p1_5/ 2>/dev/null || echo "scratch=CLEAN"
+(P1-5-A5 authorized: one -P pattern per invocation — this grep build rejects
+`-P -f <file>` with multiple patterns; the loop replaces the three single grep
+lines that stood here at authoring time.)
+cd /tmp/wh-worldfeat
+ok=1
+while IFS= read -r pat; do
+  [ -z "$pat" ] && continue
+  if grep -qP -- "$pat" /tmp/p15/control.txt; then echo "ctl-match: $pat"; else ok=0; echo "ctl-DEAD: $pat"; fi
+done < /tmp/p15/patterns.txt
+[ "$ok" = "1" ] && echo "control=ALL-MATCH(ok)" || echo "control=BROKEN(pattern set dead - fix before judging)"
+git diff 72bc699 -- prototype/js/player.js prototype/js/CONFIG.js | grep -E '^\+' > /tmp/p15/added.txt || true
+while IFS= read -r pat; do
+  [ -z "$pat" ] && continue
+  grep -P -- "$pat" /tmp/p15/added.txt || true
+done < /tmp/p15/patterns.txt
+echo "diff=SCANNED (printed lines above = triage per the rule below)"
+while IFS= read -r pat; do
+  [ -z "$pat" ] && continue
+  grep -rInP -- "$pat" scratch/p1_5/ 2>/dev/null || true
+done < /tmp/p15/patterns.txt
+echo "scratch=SCANNED (printed lines above = triage per the rule below)"
 ```
 
-PASS: the control prints `control=MATCH(ok)` (a broken pattern set must never
-pass) and the diff/scratch print `CLEAN` (or only triaged false positives —
-quote each and say why).
+PASS: the control prints `control=ALL-MATCH(ok)` (a broken pattern set must never
+pass) and the diff/scratch scans print NO secret hits (triage rule below).
 40+ hex hits are triaged: any hit adjacent to key/secret wording = FAIL; asset
 names/ids are false positives (state them). No `.env`, `*.key`, `*credential*`
 file may appear in `git status` (created files = FAIL even if empty).
@@ -727,7 +756,7 @@ parked P1-4c shader lane must stay parked).
 cd /tmp/wh-worldfeat
 git diff 72bc699 --stat -- prototype/js/game.js          # EMPTY
 sha256sum prototype/js/game.js                          # d3eb6499…
-sed -n '110p' prototype/js/game.js | sha256sum           # ecdd6896fa38…
+sed -n '110p' prototype/js/game.js | sha256sum           # ecd6896fa38…
 grep -c 'new THREE.WebGLRenderer({ canvas: canvas, antialias: false })' prototype/js/game.js   # 1
 ```
 PASS: empty diff, both digests equal the §1.1 pins, renderer-construction count 1.
@@ -744,8 +773,13 @@ git diff 72bc699 | grep -E '^\+' | grep -cE '\brequire\(|\bimport\s|\bfetch\(|\b
 ls package.json node_modules 2>/dev/null || echo "deps=ABSENT(ok)"
 grep -rn 'MeshBasicMaterial' prototype/vendor/three.classic.js | head -2    # stock material exists (r185)
 ```
-PASS: all three added-line counts 0; no `package.json` / `node_modules` anywhere
-under the repo root; the silhouette uses the **stock** `MeshBasicMaterial`
+(P1-5-A7 authorized: manifest law rescoped — the absence assertion binds the
+REPO ROOT [the `ls` line below]; no NEW manifest/lock/package file may appear in
+the round diff; baseline-tracked nested manifests such as `sui/ts/package.json`
+are out of scope — the V19 diff fence owns the no-non-scope-diff assertion.)
+PASS: all three added-line counts 0; no `package.json` / `node_modules` at the
+repo root and no NEW manifest/lock/package file in the round diff; the
+silhouette uses the **stock** `MeshBasicMaterial`
 (already exported by the vendor bundle — no new asset, no new import).
 
 ### V19 [BLOCKING] SCOPE FENCE — the diff vs `72bc699` stays inside the allowlist
@@ -799,7 +833,7 @@ V<n> <short name>: PASS | FAIL | SKIP — <one-clause evidence>
 
 Evidence rules:
 - PASS: quote the command + the decisive output (`SUMMARY cases=14/14 failures=0`,
-  `diff empty`, `sha256 ecdd6896…`, `silhouette={"enabled":true,"hex":…}`).
+  `diff empty`, `sha256 ecd6896fa38…`, `silhouette={"enabled":true,"hex":…}`).
 - FAIL: QUOTE the offending line(s) from the file or the diff, plus the probe line.
 - SKIP: expected **only** for V20; quote the no-harness reason.
 - "Deviations / unexpected" section after the per-check lines (always, even on
@@ -824,6 +858,29 @@ End with the four contract calls:
 (d) Publish readiness for IO's rebuild (`prototype/builds/v8-playable.html` is
     IO's job; V17/V19 expect Devbot to leave it alone) + acceptance A/B/C/D →
     Nicko playtest = V20 SKIP.
+
+## 7. AMENDMENT LOG — P1-5-A2..A8 (2026-12-25, IO rulings at pin sites)
+
+- **P1-5-A2 (L4 floor carve):** instrument line + §4-L4 prose — L4 (`applied ≤ (I/N)·7.0`)
+  now holds only when `applied > camMinDistance`; when the floor binds, L1+L2 carry the
+  contract. Cause: the valspec's L-law contradicted the spec's own A2 floor mandate
+  (Devbot self-evidence: P3/P4/P8 hit 3.0 exactly and were flagged only by L4).
+- **P1-5-A3 (V8 literal):** expected SECTION-geometry line rewritten to the probe's
+  full-precision JSON floats (Node serialization); rounded form was a literal typo.
+- **P1-5-A4 (V9 literal):** `cameraPull` expectation switched to JSON-serialized values
+  (`skinM:0.3`, `minFloor:0`) — value equality, not source-literal spelling.
+- **P1-5-A5 (V15 instrument):** per-pattern grep loop replaces `grep -P -f <file>` —
+  this box's grep rejects multi-pattern -f; positive-control semantics preserved.
+- **P1-5-A6 (hash pin):** `game.js:110` sha256 literal was 65 chars (typo); corrected to
+  the 64-char digest verified live by IO this wake.
+- **P1-5-A7 (V18 scope):** manifest absence binds the repo root + the round diff;
+  baseline-tracked nested manifests (e.g. `sui/ts/package.json`) are out of scope, owned
+  by the V19 fence.
+- **P1-5-A8 (V0 pin):** verdict pin rebased onto the current tip (`docs:(P1-5)` gate-paperwork
+  commits by IO between authoring and verdict are the LAW; the no-git law binds children).
+- Product verdict status: unchanged by A2-A8 — Devbot's instrument self-evidence showed
+  all 14 derived distances matched; the nine "fails" were instrument/predicate defects.
+  The POST-BUILD validation child re-runs the FULL amended instrument.
 
 ---
 

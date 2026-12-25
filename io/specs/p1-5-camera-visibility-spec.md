@@ -166,3 +166,15 @@ Base 8b072fb. Allowed: prototype/js/player.js (ORDERS A+B), prototype/js/CONFIG.
 (B1 only), scratch/p1_5/* (probes, report). Out-of-contract change outside the
 set = FAIL; byte-pins of note: game.js renderer line (110) must remain
 byte-stable; CONFIG edits limited to the silhouette block insert.
+
+## 7. AMENDMENT LOG
+
+- P1-5-A1 (above, probed numbers precedence).
+- P1-5-A2..A8 (12-25, IO rulings at pin sites; full text = valspec §7): A2 L4
+  floor carve (instrument + §4-L4 prose), A3 V8 full-precision floats, A4 V9
+  JSON-value equality, A5 V15 per-pattern grep loop, A6 game.js:110 64-char hash
+  pin, A7 V18 manifest scope to root+diff, A8 V0 verdict pin onto the current
+  tip (IO docs commits authorized between authoring and verdict). Product
+  verdict unchanged: Devbot's self-evidence matched all 14 derived distances;
+  the nine fails were instrument/predicate defects, ruled and amended. The
+  POST-BUILD validation child re-runs the FULL amended instrument.
