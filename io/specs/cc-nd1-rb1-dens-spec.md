@@ -49,11 +49,18 @@ method, the palette law and the strict-sibling discipline carry wholesale).
 CONFIG wolfPacks 'north' row's own L9 comment)
 - Bestiary grammar: wolves = no block/parry; zero new combat fields.
 - Territory: the north pack patrols x -25..-6.9 at z -516..-521 (packId
-  'north', 4 wolves + spawnSpread 6). Den hollow center SOUTH of the patrol
-  loop, in the (-35..0) x (-570..-540) band, G-2 = nearest row/waypoint
-  >= 25.0 m (the WD1 recomputation law), everything else G-1..G-7 as the
-  ED1 valspec froze them (player spawn >= 36 m, fires, road edges, corridor,
-  C-center <= 262 m cap).
+  'north', 4 wolves + spawnSpread 6). Den hollow center SOUTH-OF/SIDE-OF the
+  patrol loop, G-2 = nearest row/waypoint >= 25.0 m (the WD1 recomputation
+  law), everything else G-1..G-7 as the ED1 valspec froze them (player spawn
+  >= 36 m, fires, road edges, corridor, C-center <= 262 m cap).
+- ND1 BAND AMENDMENT (CC-ND1+RB1 valspec finding N-1, Testerbot: the
+  original (-35..0)x(-570..-540) band is INFEASIBLE - northRoad bisects its
+  east half and the waypoint (-30,-548) disc covers the west; 0 of 105,651
+  lattice points pass, best combined margin -4.41 m): the governing ND1
+  envelope is x in [-130,-80], z in [-615.4,-480.0] (verified feasible; a
+  fully compliant 15-row layout exists there by reference solve). The site
+  keeps the pack-territory intent: the den rides the pack's HOME quadrant,
+  the patrol loop connects by the pack's own roaming.
 - Row family EXACTLY the sibling shape: 3 deadTree thicket mouth (facing the
   pack's patrol = N-facing arc, the tallest mid = the mouth's gate), 3
   mossBoulder hollow rim, 2 skullPile + 1 buriedCoffin larder (a past
@@ -65,13 +72,11 @@ CONFIG wolfPacks 'north' row's own L9 comment)
 
 ## 2. CC-RB1 — Rot Spawn Brood Den (source of truth: docs/planning 41 Family 1
 lair grammar + the CC-C8 outcrop precedent; CONFIG.enemy.rotspawn row)
-- The site: a nest hollow in region C's mid-north forest, in the
-  (40..110) x (-340..-260) band, >= 60 m from every wolf-pack loop
-  (predator conflict law: the packs are hunters, the brood flees), >= 25 m
-  from every C prop/structure row (incl. the two built dens + the WM1
-  redseam), >= 36 m from any gather cache, all G-1..G-7 + the region C
-  clearance families. The audit script decides the EXACT hollow; the band
-  forbids only the known-occupied zones.
+- The site: a nest hollow in region C's mid-north forest. RB1 BAND AMENDMENT
+  (the valspec's feasibility run, 652 candidate centres): the governing
+  envelope is x in [44.0,101.5], z in [-336.0,-313.0] (binding factors: the
+  pack loops >= 60, the eastRoad/stoneRing edges >= 30, the 2 nearest props
+  >= 25).
 - Structure rows (the CC-C8 den-kit vocabulary, NO new assets): a
   stoneSteps nest mouth + a skullPile carrion cache + 2 blightcap fungal
   clusters + 1 rubblePile + 2 deadTree shelter arch = 7 prop rows (the
