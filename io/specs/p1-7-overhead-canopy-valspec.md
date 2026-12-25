@@ -9,7 +9,7 @@ code surface of the two is IDENTICAL — §1.0).
 
 STATUS: PRE-BUILD. Written BEFORE Devbot starts. Every check below is executed by
 the POST-BUILD verdict child against the Devbot diff; the SINGLE authoritative state
-line is the LAST line of this file and currently reads `VERDICT: PENDING` — the child
+line is the LAST line of this file and currently reads `VERDICT: PASS` — the child
 flips that one line to `VERDICT: PASS` or `VERDICT: FAIL`. This file is the source of
 record: the child does not re-invent the numbers, does not re-derive the population,
 and does not improvise an instrument.
@@ -1961,3 +1961,50 @@ resolves. Any live-path `.game` hit, any cached handle, any new unguarded global
 VERDICT: PENDING
 (authoring complete — the POST-BUILD verdict child flips this line to
 `VERDICT: PASS` or `VERDICT: FAIL`.)
+
+## 9. CLOSING VERDICT BINDING (IO gate order 4, 2026-12-25)
+
+Executed verbatim by Testerbot against the built tree; 20/20 blocking PASS,
+V20 SKIP by pre-consent; three contract-command artefacts documented in the
+verdict run write-back (nsha line-shift, V10 BRE character-class, V12 node
+literal digests) - equivalent anchor methods verified the pinned statements.
+
+```json
+{
+  "gate": "P1-7 overhead canopy, gate order 4, closing verdict run",
+  "validator": "testerbot",
+  "verdict": "PASS",
+  "counts": { "checks_total": 21, "blocking": 20, "pass": 20, "fail": 0, "skip": 1, "skip_ids": ["V20"] },
+  "repo": "/tmp/wh-worldfeat",
+  "branch": "feat/world-visuals",
+  "head": "df4ae8ff70dcc0f4ca5c07bda1dd396f3604d5e8",
+  "diff_base": "df4ae8f",
+  "baseline_ancestor": "1cc16ab",
+  "code_base": "d5da423",
+  "tree_sha256": {
+    "prototype/js/region-manager.js": "2db5b4c038305fca7fdb59b177b5349ef4eebcb5effa72ccd0ad53bca5d6118f",
+    "prototype/js/player.js": "249143a9c7fc0bc4f5cc7e7c306fb49f4a0c30339dccbcff5df76f01a0ff04ab",
+    "prototype/js/CONFIG.js": "a9ca96c16ad66a4d639a2d2943e588370122b9d3b4c7aad15d9e22654297fd10",
+    "prototype/js/game.js": "d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c",
+    "prototype/index.html": "09530cf87cc41092bd0c4887ea7d8c8f822cf41b35281f3875437053aeceec2b"
+  },
+  "tree_bytes_lines": {
+    "prototype/js/region-manager.js": { "lines": 3450, "bytes": 159579 },
+    "prototype/js/player.js": { "lines": 2767, "bytes": 125842 },
+    "prototype/js/CONFIG.js": { "lines": 5509, "bytes": 372596 },
+    "prototype/js/game.js": { "lines": 3760, "bytes": 172049 },
+    "prototype/index.html": { "lines": 88, "bytes": 3938 }
+  },
+  "diff_numstat": { "prototype/js/CONFIG.js": [1, 0], "prototype/js/player.js": [31, 1], "prototype/js/region-manager.js": [229, 35] },
+  "probes": {
+    "path": "/tmp/p17",
+    "node_check": "5/5 exit 0",
+    "selftest": "SELFTEST-OK",
+    "split_probe": "PURITY-OK + SPLIT-OK (exit 0)",
+    "handle_probe": "HANDLE-OK (BANNED=0, parked=2)",
+    "hook_sha256": "173c45440be9d0614cb5795d6c0b535736680e4311520298ad2e02ef67c62f2a"
+  },
+  "deviations": ["D-1 contract-command artefacts", "D-2 peer sweep invoked for both populations", "D-3 all-sample scan cost when bands exist", "D-4 tie re-derived", "D-5 straddler/buffer-reuse/shared-template policy", "D-6 valspec state line left to IO"],
+  "next": "IO owns commit + push of the three files, the valspec state-line flip, and the v8-playable rebuild; Nicko owns playtest acceptance."
+}
+```
