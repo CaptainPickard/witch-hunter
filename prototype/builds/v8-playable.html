@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Witch Hunter v9 - EPR1 Combat (build 12-25 04:52Z 6b173af)</title>
+<title>Witch Hunter v9 - EPR1 Combat (build 12-25 05:10Z e2c551d)</title>
 
 <style>
 /* Witch Hunter prototype v1 - HUD + overlay styling */
@@ -90384,7 +90384,12 @@ window.WH_CONFIG = {
     // orbit math exactly (single early-out, no allocation).
     cameraPull: { enabled: true, camRadiusM: 0.45, skinM: 0.30, samples: 6,
       trunkTopFrac: 0.45, minFloor: 0.0 },
-    silhouette: { enabled: true, hex: 0x262b20 }
+    occluderDissolve: {
+      enabled: true, look: 'dither', // 'dither' | 'alpha' | 'hide'
+      dissolveAlpha: 0.35, riseSec: 0.25, fallSec: 0.25,
+      ditherSize: 64, ditherCell: 4, ditherPhaseStep: 0.61, alphaTestFloor: 0.02
+    },
+    silhouette: { enabled: false, hex: 0x262b20 }
   },
 
   // v8: pointer-lock mouse bind camera (io/specs/mouse-bind-cam-spec.md 4)
@@ -98982,6 +98987,17 @@ window.WH_ICONS = {
     return true;
   }
 
+  var CP_BLOCKER = null;              // first blocker, before the verification search
+
+  function dsTick(target, dt) {
+    // WH_P1_6_OCCLUDERDISSOLVE_V1: consume the pull's hit and original ray.
+    var rm = window.WH_GAME && window.WH_GAME.game && window.WH_GAME.game.regionManager;
+    if (!rm) return;
+    if (!CFG.occluderDissolve.enabled) { rm.clearOccluderDissolve(); return; }
+    if (!CP_BLOCKER && !rm.dissolveActive) return;
+    rm.tickOccluderDissolve(CP_BLOCKER, target, CP_DX, CP_DY, CP_DZ, (CP_I + 1) / CP_N, dt);
+  }
+
   function deg2rad(d) { return d * Math.PI / 180; }
   function smooth(p) { return p * p * (3 - 2 * p); }   // smoothstep ease
 
@@ -101280,6 +101296,7 @@ window.WH_ICONS = {
     // region-manager whPropColliders/whWallPlan; exempt rows never reach
     // this loop - the corridor exemption is the corridor's camera law too).
     // Disabled = EXACTLY the pre-change orbit (single early-out, no work).
+    CP_BLOCKER = null;
     if (CP.enabled && this.state === 'alive' &&
         window.WH_GAME && window.WH_GAME.game &&
         window.WH_GAME.game.regionManager) {
@@ -101315,7 +101332,7 @@ window.WH_ICONS = {
           // fdPullBlock keeps every mass row and unowned veg row on the
           // pre-change law (A7/A8).
           if (fdPullBlock(CP_C)) {
-            if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; break; }
+            if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; CP_BLOCKER = CP_C; break; }
           }
         }
       }
@@ -101393,6 +101410,7 @@ window.WH_ICONS = {
     // P1-4b (7): the driver. Disabled = ONE flag check + no fade writes (A8);
     // the disabled branch's fdDrop restores any lingering t to 0 instantly.
     fdTick(target, want, dt);
+    dsTick(target, dt);
 
     // 10-04 change order (Nicko): FULL camera decoupling - movement NEVER
     // turns the camera. camYaw changes only from mouse drag / camera
@@ -105225,6 +105243,256 @@ window.WH_ICONS = {
     return obj;
   }
 
+  // ---- P1-6 stock-material occluder dissolve --------------------------------
+  var DISSOLVE = CFG.player.occluderDissolve;
+  var DS_CLEAR = 0, DS_DITHER = 1, DS_ALPHA = 2, DS_HIDE = 3;
+  var whDitherTexture = null;
+
+  function dsInitTexture() {
+    if (whDitherTexture) return;
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.max(1, Math.floor(DISSOLVE.ditherSize));
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return; // keep the plain-alpha fallback if Canvas 2D is unavailable
+    var cell = Math.max(1, Math.floor(DISSOLVE.ditherCell));
+    var random = whRng(6271);
+    var floor = DISSOLVE.alphaTestFloor;
+    var top = floor / Math.max(floor, DISSOLVE.dissolveAlpha);
+    for (var y = 0; y < canvas.height; y += cell) {
+      for (var x = 0; x < canvas.width; x += cell) {
+        // Stock alphaMap reads green. Low ranks cross the fixed alphaTest
+        // during the ramp; bright cells keep a visible stipple at rest.
+        var rank = random();
+        var v = rank < 0.5 ? Math.round(255 * (floor + (top - floor) * rank * 2)) : 255;
+        ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        ctx.fillRect(x, y, cell, cell);
+      }
+    }
+    // Boot-global and shared. Only page teardown releases this texture.
+    whDitherTexture = new THREE.CanvasTexture(canvas);
+    whDitherTexture.magFilter = THREE.NearestFilter;
+    whDitherTexture.minFilter = THREE.NearestFilter;
+    whDitherTexture.generateMipmaps = false;
+    whDitherTexture.wrapS = whDitherTexture.wrapT = THREE.RepeatWrapping;
+    window.addEventListener('pagehide', dsDisposeTexture);
+  }
+
+  function dsDisposeTexture(event) {
+    if (event.persisted || !whDitherTexture) return;
+    whDitherTexture.dispose();
+    whDitherTexture = null;
+    window.removeEventListener('pagehide', dsDisposeTexture);
+  }
+
+  function dsPhaseDraw() {
+    // r185 copies the alpha-map transform after this material hook. Only
+    // the stock UV transform changes between draws; no texture upload.
+    this.alphaMap.offset.x = this.userData.whDitherPhase;
+  }
+
+  function dsOwner(obj, seedPhase) {
+    var bindings = [];
+    obj.traverse(function (mesh) {
+      if (!mesh.isMesh || !mesh.material) return;
+      var original = mesh.material;
+      var list = Array.isArray(original) ? original : [original];
+      var copies = list.map(function (material) { return material.clone(); });
+      bindings.push({ mesh: mesh, original: original, copies: copies, source: list,
+        material: Array.isArray(original) ? copies : copies[0] });
+    });
+    return { obj: obj, material: bindings, seedPhase: seedPhase,
+      phase: seedPhase - Math.floor(seedPhase), state: DS_CLEAR, opacity: 1,
+      regionId: null, wanted: false, next: null };
+  }
+
+  function dsBoundary(owner, state) {
+    if (owner.state === state) return;
+    var bindings = owner.material;
+    for (var i = 0; i < bindings.length; i++) {
+      var b = bindings[i];
+      for (var j = 0; j < b.copies.length; j++) {
+        var m = b.copies[j];
+        var source = b.source[j];
+        if (state === DS_CLEAR) {
+          m.transparent = false;
+          m.depthWrite = true;
+          m.alphaMap = null;
+          m.alphaTest = source.alphaTest;
+          m.opacity = source.opacity;
+          m.forceSinglePass = source.forceSinglePass;
+        } else {
+          if (owner.state === DS_CLEAR) {
+            m.transparent = true;
+            m.depthWrite = false;
+            // Avoid the renderer's per-draw version bumps for double-sided glass.
+            m.forceSinglePass = true;
+            m.userData.whDitherPhase = owner.phase;
+          }
+          m.alphaMap = state === DS_DITHER ? whDitherTexture : null;
+          m.alphaTest = DISSOLVE.alphaTestFloor;
+          if (state === DS_DITHER) m.onBeforeRender = dsPhaseDraw;
+        }
+        if (state !== DS_DITHER) m.onBeforeRender = THREE.Material.prototype.onBeforeRender;
+        m.needsUpdate = true;
+      }
+      // CLEAR uses the exact original, including authored alpha/depth flags.
+      b.mesh.material = state === DS_CLEAR ? b.original : b.material;
+    }
+    owner.state = state;
+  }
+
+  function dsOpacity(owner, value) {
+    if (owner.opacity === value) return;
+    owner.opacity = value;
+    for (var i = 0; i < owner.material.length; i++) {
+      var b = owner.material[i];
+      for (var j = 0; j < b.copies.length; j++) b.copies[j].opacity = value * b.source[j].opacity;
+    }
+  }
+
+  function dsScatterKey(name, x, z) { return name + '|' + x + '|' + z; }
+
+  function dsRegister(rm, regionId, region) {
+    var circles = rm.propColliders(regionId).circles;
+    var byIndex = Object.create(null), ownedRows = [], maxRadius = 0;
+    var shared = 0, noPropOwner = 0, noScatterOwner = 0, noArchOwner = 0;
+    for (var i = 0; i < circles.length; i++) {
+      var row = circles[i];
+      var key = row.index;
+      var isScatter = typeof key === 'string' && key.indexOf('scatter') === 0;
+      var seedPhase = i * DISSOLVE.ditherPhaseStep;
+      var obj, owner = null;
+      if (row.wmap) {
+        if (row.wmap.kind === 'gate') {
+          obj = rm.dissolveArch;
+          if (obj && !rm.dissolveArchOwner) rm.dissolveArchOwner = dsOwner(obj, seedPhase);
+          owner = rm.dissolveArchOwner;
+        } else shared++;
+      } else {
+        if (isScatter) {
+          obj = region.scatter[dsScatterKey(row.name, row.x, row.z)];
+        } else {
+          obj = window.WH_ASSETS.isPending(row.name) ? null : region.props[parseInt(key, 10)];
+        }
+        if (obj) {
+          owner = region.owners.get(obj);
+          if (!owner) {
+            owner = dsOwner(obj, seedPhase);
+            region.owners.set(obj, owner);
+          }
+        }
+      }
+      var registered = owner && owner.material.length;
+      if (!registered) {
+        if (!row.wmap && !isScatter) noPropOwner++;
+        else if (isScatter) noScatterOwner++;
+        else if (row.wmap.kind === 'gate') noArchOwner++;
+      }
+      var entry = { row: row, owner: registered ? owner : null, seedPhase: seedPhase, peers: [] };
+      byIndex[key] = entry;
+      if (registered) {
+        ownedRows.push(entry);
+        maxRadius = Math.max(maxRadius, row.r);
+      }
+    }
+    // Precompute local candidates while building. The frame never walks
+    // the collider table; it only touches the hit's candidates + active list.
+    ownedRows.sort(function (a, b) { return a.row.x - b.row.x; });
+    var padding = CFG.player.cameraPull.camRadiusM + CFG.player.cameraPull.skinM;
+    for (var k = 0; k < circles.length; k++) {
+      var blocker = circles[k];
+      var candidates = byIndex[blocker.index].peers;
+      var extent = 2 * (blocker.r + padding);
+      var lo = 0, hi = ownedRows.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >>> 1;
+        if (ownedRows[mid].row.x < blocker.x - extent - maxRadius) lo = mid + 1;
+        else hi = mid;
+      }
+      for (var n = lo; n < ownedRows.length; n++) {
+        var peer = ownedRows[n].row;
+        if (peer.x > blocker.x + extent + maxRadius) break;
+        var dx = peer.x - blocker.x, dz = peer.z - blocker.z;
+        var reach = extent + peer.r;
+        if (peer !== blocker && dx * dx + dz * dz <= reach * reach) candidates.push(ownedRows[n]);
+      }
+    }
+    region.byIndex = byIndex;
+    region.census = { circles: circles.length, registered: ownedRows.length, shared: shared,
+      noPropOwner: noPropOwner, noScatterOwner: noScatterOwner, noArchOwner: noArchOwner };
+  }
+
+  function dsRegionBuilt(rm, regionId, props, scatter) {
+    dsInitTexture();
+    var region = { props: props, scatter: scatter, owners: new Map(), pending: [] };
+    rm.dissolveRegions[regionId] = region;
+    dsRegister(rm, regionId, region);
+    // Late assets can change the circles projection or replace a stand-in.
+    // Refresh outside the frame; successful swaps are batched by microtask.
+    var scheduled = false;
+    function refresh() {
+      scheduled = false;
+      if (rm.dissolveRegions[regionId] === region) dsRegister(rm, regionId, region);
+    }
+    function onSwap() {
+      if (scheduled) return;
+      scheduled = true;
+      Promise.resolve().then(refresh);
+    }
+    region.onSwap = onSwap;
+    var specProps = DEFS.regions[regionId].cfg.props;
+    for (var i = 0; i < props.length; i++) {
+      if (!specProps[i].noCollide && window.WH_ASSETS.isPending(specProps[i].asset)) {
+        props[i].addEventListener('childadded', onSwap);
+        region.pending.push(props[i]);
+      }
+    }
+    if (!rm.colliders[regionId] || region.pending.length) window.WH_ASSETS.whenAllSettled().then(refresh);
+  }
+
+  function dsStop(rm, regionId) {
+    var prev = null, owner = rm.dissolveActive;
+    while (owner) {
+      var next = owner.next;
+      if (regionId === null || owner.regionId === regionId) {
+        dsBoundary(owner, DS_CLEAR);
+        owner.opacity = 1;
+        owner.wanted = false;
+        owner.next = null;
+        owner.regionId = null;
+        if (prev) prev.next = next;
+        else rm.dissolveActive = next;
+      } else prev = owner;
+      owner = next;
+    }
+  }
+
+  function dsRegionDisposed(rm, regionId) {
+    var region = rm.dissolveRegions[regionId];
+    if (!region) return;
+    dsStop(rm, regionId);
+    for (var i = 0; i < region.pending.length; i++) region.pending[i].removeEventListener('childadded', region.onSwap);
+    region.owners.forEach(function (owner) {
+      dsBoundary(owner, DS_CLEAR);
+      for (var i = 0; i < owner.material.length; i++) {
+        var copies = owner.material[i].copies;
+        for (var j = 0; j < copies.length; j++) copies[j].dispose();
+      }
+    });
+    delete rm.dissolveRegions[regionId];
+  }
+
+  function dsWant(rm, owner, regionId, state) {
+    if (!owner || owner.wanted) return;
+    if (owner.state === DS_CLEAR) {
+      owner.next = rm.dissolveActive;
+      rm.dissolveActive = owner;
+    }
+    dsBoundary(owner, state);
+    owner.wanted = true;
+    owner.regionId = regionId;
+  }
+
   // ---- Live region manager (THREE scene wiring) ------------------------------
 
   function RegionManager(scene, enemyStateRestoreCb) {
@@ -105235,6 +105503,8 @@ window.WH_ICONS = {
     this.packs = {};                  // CC-C5: regionId -> derived wolf packs (WH_Enemy.buildPacks)
     this.restoreEnemyState = enemyStateRestoreCb || function () {};
     this.buildCounter = 0;            // mock-observable build counter
+    this.dissolveRegions = Object.create(null);
+    this.dissolveActive = null;
     // P1-3 (io/specs/P1-3-crossfade-ground-split-spec.md): the region LEFT by
     // the last swap (tickTransition / forceCross / switchTo). Read by game.js
     // regionFadeTick (the deferred disposal at fade completion) and by the
@@ -105242,6 +105512,66 @@ window.WH_ICONS = {
     // after disposal; a switchTo(null) never fires in game.js.
     this.previousActiveId = null;
   }
+
+  RegionManager.prototype.clearOccluderDissolve = function () {
+    if (this.dissolveActive) dsStop(this, null);
+  };
+
+  RegionManager.prototype.tickOccluderDissolve = function (blocker, target, dx, dy, dz, hitT, dt) {
+    var owner;
+    for (owner = this.dissolveActive; owner; owner = owner.next) owner.wanted = false;
+    var clearAlpha = 1;
+    var coveredAlpha = DISSOLVE.dissolveAlpha;
+    var state = DS_ALPHA;
+    if (DISSOLVE.look === 'dither' && whDitherTexture) state = DS_DITHER;
+    else if (DISSOLVE.look === 'alpha') state = DS_ALPHA;
+    else if (DISSOLVE.look === 'hide') { state = DS_HIDE; coveredAlpha = 0; }
+
+    var regionId = this.logic.activeId;
+    var region = this.dissolveRegions[regionId];
+    var hit = blocker && region && region.byIndex[blocker.index];
+    if (hit && hit.row.name === blocker.name && hit.row.x === blocker.x && hit.row.z === blocker.z) {
+      dsWant(this, hit.owner, regionId, state);
+      var ray2 = dx * dx + dz * dz;
+      var padding = CFG.player.cameraPull.camRadiusM + CFG.player.cameraPull.skinM;
+      var halfT = ray2 > 0 ? (blocker.r + padding) / Math.sqrt(ray2) : 0;
+      var tMin = Math.max(0, hitT - halfT), tMax = Math.min(1, hitT + halfT);
+      for (var i = 0; i < hit.peers.length; i++) {
+        var peer = hit.peers[i], row = peer.row;
+        var x = row.x - target.x, z = row.z - target.z;
+        var t = ray2 > 0 ? (x * dx + z * dz) / ray2 : hitT;
+        t = Math.max(tMin, Math.min(tMax, t));
+        var y = target.y + t * dy;
+        var fy = row.fy == null ? -6 : row.fy;
+        var h = row.h == null ? 12 : row.h;
+        if (y < fy - 0.25 || y > fy + h) continue;
+        x -= t * dx;
+        z -= t * dz;
+        if (x * x + z * z <= row.r * row.r) dsWant(this, peer.owner, regionId, state);
+      }
+    }
+
+    var prev = null;
+    owner = this.dissolveActive;
+    while (owner) {
+      var next = owner.next;
+      var goal = owner.wanted ? coveredAlpha : clearAlpha;
+      // A live look switch can also move opacity back up while still covered.
+      var sec = owner.wanted ? DISSOLVE.riseSec : DISSOLVE.fallSec;
+      var span = owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha;
+      var step = sec > 0 ? span * Math.max(0, dt) / sec : 1;
+      dsOpacity(owner, owner.opacity > goal ? Math.max(goal, owner.opacity - step)
+        : Math.min(goal, owner.opacity + step));
+      if (!owner.wanted && owner.opacity === clearAlpha) {
+        dsBoundary(owner, DS_CLEAR);
+        owner.next = null;
+        owner.regionId = null;
+        if (prev) prev.next = next;
+        else this.dissolveActive = next;
+      } else prev = owner;
+      owner = next;
+    }
+  };
 
   RegionManager.prototype.activeRegionIds = function () {
     return this.logic.activeRegionIds();
@@ -105345,6 +105675,7 @@ window.WH_ICONS = {
       arch.position.set(A.x, 0, A.z);
       arch.rotation.y = A.rotY;
       var gate = window.WH_ASSETS.instance(A.asset);
+      this.dissolveArch = gate;
       gate.position.x = A.offsetX;
       gate.scale.set(A.scale, A.scale, A.scaleZ);
       arch.add(gate);
@@ -105687,6 +106018,7 @@ window.WH_ICONS = {
 
     // props from manifest
     var regionCfg = region.cfg;
+    var dissolveProps = [], dissolveScatter = Object.create(null);
     // CC-C3: a region whose CONFIG sets cullDistanceM (C only) records every
     // prop for the per-frame visibility cull (cullProps); A/B: no list
     var cullList = regionCfg.cullDistanceM ? [] : null;
@@ -105721,6 +106053,7 @@ window.WH_ICONS = {
       else obj.scale.setScalar(p.scale);
       if (p.tint !== undefined) whTintObject(obj, p.tint);
       group.add(obj);
+      dissolveProps[i] = obj;
       // P1-4b (4.4): one registry target per collider row r > 0, resolved
       // by ROW INDEX (prop i => the same row as CONFIG.props[i]); the clone
       // gets a fade material ONLY when row.veg (R1: never in place).
@@ -105777,6 +106110,7 @@ window.WH_ICONS = {
       tObj.rotation.y = sTree.rotY;
       tObj.scale.setScalar(sTree.scale);
       group.add(tObj);
+      dissolveScatter[dsScatterKey(sTree.asset, sTree.x, sTree.z)] = tObj;
       if (cullList) cullList.push({ obj: tObj, x: sTree.x, z: sTree.z });
       whFadeRegister(regionId, 'single', -1, tObj, tObj,
         whFadeSeed('scatter' + si, sTree.asset), 'scatter' + si);
@@ -105867,6 +106201,7 @@ window.WH_ICONS = {
     // off this region group (disposeRegion frees it with the region)
     if (window.WH_HAZARDS) window.WH_HAZARDS.onRegionBuilt(regionId, group);
     if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.onRegionBuilt(regionId, group);
+    dsRegionBuilt(this, regionId, dissolveProps, dissolveScatter);
 
     group.visible = !hidden;
     this.scene.add(group);
@@ -105882,6 +106217,7 @@ window.WH_ICONS = {
     // by the traverse below - it is a child of this region group)
     if (window.WH_HAZARDS) window.WH_HAZARDS.onRegionDisposed(regionId);
     if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.onRegionDisposed(regionId);
+    dsRegionDisposed(this, regionId);
     this.scene.remove(group);
     group.traverse(function (obj) {
       if (obj.isSprite && obj.name.indexOf('mist-card-') === 0) {
