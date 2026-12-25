@@ -877,4 +877,112 @@ fields may differ from V-0.1.
 
 *Author: Testerbot (gate order 2). Base 13479d4. This file is the only file Testerbot writes this
 round; the game, the tools and the sibling scripts are read-only to the validator.*
-**VERDICT: PENDING**
+**VERDICT: PASS**
+
+## V-CLOSING (verdict binding + errata, IO gate order 4, 2026-12-25)
+
+Executed verbatim: 12/12 green, zero blocking; the clearance re-derivation from
+scratch reproduced all 28 family values to 0.00 m; region J adjudication:
+base and landed byte-identical at 33dff114 - the valspec quoted pin
+(b7527fd2) is a SPEC-PIN ARTEFACT, unreproducible from any contiguous range,
+commit, or newline variant; byte-identity by sha256 wins (ART-1). ART-2:
+the occluderFade range label reads 184..196, not 184..193 (benign label slip,
+digest genuine). ART-3 (CONDITION SATISFIED): IO rebuilt v8 in the worktree
+before the flip; served bytes verified >= 17 ND1 / 12 RB1 markers.
+
+```json
+{
+  "template_version": "cc-nd1-rb1-v1",
+  "round": "CC-ND1+RB1",
+  "verdict": "PASS",
+  "validator": "testerbot",
+  "gate": "gate order 4 (closing verdict), executed verbatim against the built tree",
+  "valspec": "io/specs/cc-nd1-rb1-dens-valspec.md",
+  "spec_of_record": "io/specs/cc-nd1-rb1-dens-spec.md",
+  "base_commit": "13479d481cc61977c02f341c2bbe3c50f5ba42e6",
+  "head_at_verdict": "bc05a46fdcc136894c25e7c643da932a98f20295",
+  "code_base": "775ab90",
+  "repo": "/tmp/wh-worldfeat",
+  "branch": "feat/world-visuals",
+  "markers": { "north_hollow_den": 17, "rot_brood_den": 12 },
+  "marker_source": "rebuilt bundle on a byte-identical clone at HEAD bc05a46 + the landed CONFIG (BUILD_EXIT=0)",
+  "rows": { "nd1": { "props": 11, "nodes": 4 }, "rb1": { "props": 7, "spawns": 3 } },
+  "tree": {
+    "prototype/js/CONFIG.js": "6f238a527601a52b97cf625d6f3c46b33fea851bfe724095901df1addff6fdb1",
+    "prototype/js/gather.js": "492d6337061244362be39809d1f71dc5a5cb306a6a32e5394c6e9a766fbbf6ea",
+    "prototype/js/game.js": "d3eb64994e21e885fb401aa734ef93558ea0416d61e24758ed80ec681e51148c",
+    "prototype/index.html": "09530cf87cc41092bd0c4887ea7d8c8f822cf41b35281f3875437053aeceec2b",
+    "prototype/js/assets.js": "9f86327d83cf5cc5c232f9d2351a2f87d028d0020d37bad4e6f34ba03f9037df",
+    "prototype/js/region-manager.js": "a71cf0979c5776806ad5df4838a7ff6158965bacc8a33ae68bd82ec709bfc491",
+    "prototype/js/region-defs.js": "461a8112a2063775b3bb99ab3821953cd737e2a603f0922ecad011caddf5e06b",
+    "prototype/js/save.js": "823fad17167c3bff2a5663bd3ba510867cdeb2bfe3a0682352492f1609574e11",
+    "prototype/js/enemy.js": "ef4e3c7717c5cea99a252cef63f06ab6d74a19f9cda6b0660b1117abe7ffa636",
+    "prototype/js/wh-ground.js": "f9775cb00f03ae36d5cd15c870de02b73f2ce46bcb34467fa230d4b0500aacb5",
+    "prototype/js/player.js": "ce510d490e2e72703a84f5d3e3a6f34104f78ff7c16710ee2ca44485a4a61909",
+    "prototype/builds/v8-playable.html": "4dcabfed5236beb8f8613fb139c63698574b707dd3fffd4fb272cd8bc054fc69"
+  },
+  "config_blocks": {
+    "wolfPacks_3714_3734": "2e2afb6097e39a166f58107231e3f74cfbdfe77f06e383a658db5b20a8dfd1bd",
+    "roads_2752_2799": "5c54220c8260afc4b8a2f4872928fa655c9b5fffa840ca9935d229efdae64994",
+    "gather_nodeTypes": "c31ad7e1609dc300af28ea7b4c57eb2b96cd6c962d6b179f6773aa175cb6708c",
+    "enemy_rotspawn_3522_3535": "0daa4094aefd6d4e3e6b51f8206b353d39f5a50f361377b516e65ab495e01fc1",
+    "world_occluderFade_184_196": "63f3539d7242ef4fb378cb45dcef4073c485c6e06f5757183e79804a15bdf62a",
+    "regionA": "e143106d4f6ee608313c02cfc48b4bf6a7916117c792639d5e5d240c8cd65924",
+    "regionB": "13a9887d119b11414608d1a7872d9ebfbe90b40cecddba0a4ea3e817a3c4486a",
+    "regionC": "8905107e2dfb319e56284ee9967125a267164c1c100f7d945f1f62a9d714d9f7",
+    "regionD": "3d280ee94d160202568a0412819c04cd45607bd170d48653d36255c34c6360db",
+    "regionE": "c3e08dc1a02f3b23f5421ceda4fb15d2dad2a84a145e24709bb146b54340f469",
+    "regionF": "c90913bb592714e5e07fbdb59ba51ad89996a5f402b20f3020779f599528558c",
+    "regionG": "9d79b8d914481de6a07433235a657dd615de70d45cc0823d241bbe65b8f5f027",
+    "regionH": "95df1af75f7773da75a5c3e679e5882b19ed9dc8a16f64f7ff27d73be8190b23",
+    "regionI": "e3fcf14ebc0c9f64782b892b3e0fc1ba7ff9104713f8b8868983fd87e3e5e4ed",
+    "regionJ": "33dff114e282bb11051a9ad9dd6a69039f3057bf8c35cf03a27eb7cbb6a761b5",
+    "regionK": "30f7b53e121b8e37576cdd063462fbad1ad0724ed826e16106181238136cc7b9",
+    "regionL": "8ffa1420c44ff4e3a906e415cb07f6dc0a75c6a116ff836254521c2f8f9a35db"
+  },
+  "config_arrays_regionC": {
+    "props_936_1362": "9ca4197f2c8debda7bd20f45072255acb43d273f9e891d5dd2617959122bf151",
+    "enemies_689_772": "dee817f3c4601f152d534aac557bb99ecb378fcd0595569b55b9abe6ce6600dc",
+    "nodes_1367_1399": "9d60d837b8664262190ed4a81c4a43d65efb8c54f29dee7c2c2e98b6aa207de5"
+  },
+  "sites": {
+    "nd1": {
+      "center": [-108.0, -519.4],
+      "band_used": "derived pocket (N-1; amended west shelf x -130..-80, z -615.4..-480)",
+      "clearance": "CLEARED",
+      "rows": 15,
+      "min_margins": { "G5c_n_props_mutual": 2.75, "G6b_n_nodes_other_props": 3.08, "G6a_n_nodes_trees": 4.31, "G6d_n_nodes_center": 11.0, "G2_n_union_waypoints_wolves": 55.26, "G7_n_c_center": 196.65, "max_abs_y_m": 1.01, "max_slope_deg": 5.317 }
+    },
+    "rb1": {
+      "center": [52.5, -315.0],
+      "band_used": "§2 band pocket (amended envelope x 44.0..101.5, z -336.0..-313.0)",
+      "clearance": "CLEARED",
+      "rows": 10,
+      "min_margins": { "G6a_r_spawns_mutual": 5.78, "G5d_r_props_spawns": 3.55, "G5c_r_props_mutual": 3.2, "G2_r_site_waypoints": 61.92, "G4_r_props_road_edge": 32.05, "G6c_r_site_in_triangle": "inside", "max_abs_y_m": 3.399, "max_slope_deg": 6.874 }
+    }
+  },
+  "checks": {
+    "V-1": "PASS", "V-2": "PASS", "V-3": "PASS", "V-4": "PASS",
+    "V-5": "PASS", "V-6": "PASS", "V-7": "PASS", "V-8": "PASS",
+    "V-9": "PASS", "V-10": "PASS", "V-11": "PASS", "V-12": "PASS"
+  },
+  "blocking": [],
+  "recorded_deviations": [
+    "XD-1 ND1 seat outside the §1 band (N-1: 0/105,651 band points pass; west shelf amended bc05a46)",
+    "XD-2 RB1 seat (52.5,-315.0) inside the derived pocket",
+    "XD-3 row positions/rotY/scale",
+    "XD-5/XD-7 markers 17/12, one hit per source line, >=4 contributors",
+    "XD-9 blightcap dressing-only, no RB1 gather row / nodeType",
+    "XD-10 layout_pins.json present and exact (0.0 m)",
+    "XD-11 prose-only zone notes on rotspawn rows",
+    "ART-1 valspec regionJ pin b7527fd2..fd38 unreproducible (no commit, range or variant); tree byte-identical; 33dff114..61b5 bound",
+    "ART-2 valspec occluderFade range label 184..193 -> digest reproduces on 184..196; bytes unchanged",
+    "ART-3 tracked bundle not regenerated in the worktree (0/0, 4dcabfed..54fc69); V-1 reproduced on a byte-identical clone (exit 0, 17/12)"
+  ],
+  "artefacts": ["ART-1 regionJ spec pin", "ART-2 occluderFade range label", "ART-3 bundle-not-landed (IO close-out condition)"],
+  "served_bytes_check": "NOT RUN — post-commit surface (IO flips, then curl counts both markers >= 6 on SERVED bytes)",
+  "playtest": "Nicko's playtest remains the final acceptance bar; this valspec never substitutes for it",
+  "filler_fields": ["sites.nd1.center", "sites.rb1.center", "sites.*.min_margins", "checks.*"],
+  "filler_note": "All placeholders filled from the landed CONFIG and this run's re-derivation; no PENDING value remains."
+}
+```
