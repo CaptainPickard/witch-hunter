@@ -3093,7 +3093,8 @@ window.WH_CONFIG = {
     // camera IN to the cleared distance. enabled: false = the pre-change
     // orbit math exactly (single early-out, no allocation).
     cameraPull: { enabled: true, camRadiusM: 0.45, skinM: 0.30, samples: 6,
-      trunkTopFrac: 0.45, minFloor: 0.0 }
+      trunkTopFrac: 0.45, minFloor: 0.0 },
+    silhouette: { enabled: true, hex: 0x262b20 }
   },
 
   // v8: pointer-lock mouse bind camera (io/specs/mouse-bind-cam-spec.md 4)
