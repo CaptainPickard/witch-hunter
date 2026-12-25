@@ -93,8 +93,15 @@ Contract (behavioral):
 
 Acceptance probes (pure text; Testerbot freezes exact numbers in the valspec
 by adapting research-notes/2026-12-25-wh-occl-pull-sim.js):
+AMENDMENT P1-5-A1 (12-25, Testerbot at valspec authoring): the research note's
+"1.04 m" legacy yew figure was NOT reproducible at the valspec's frozen scene;
+the binding instrument for this round = the valspec's derived P-case numbers
+(io/specs/p1-5-camera-visibility-valspec.md section 3), not the research
+note's measured color. The probes below keep their contract wording; run them
+against the valspec's frozen cases.
 - Yew replica: yew trunk 5.5 m back on the ray -> want distance ~= the
-  spec-law cleared distance (boundary - resolution band), NOT 1.04 m.
+  spec-law cleared distance at the valspec's derived expectation, not the
+  research note's legacy figure.
 - 3.0 m back -> comparable corrected distance per the same contract.
 - camMinDistance floor case: a boundary closer than 3.0 m -> want >= 3.0 m.
 - Clear case: no circles on the ray -> want untouched (A3).
