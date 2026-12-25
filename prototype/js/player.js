@@ -243,6 +243,17 @@
     return true;
   }
 
+  var CP_BLOCKER = null;              // first blocker, before the verification search
+
+  function dsTick(target, dt) {
+    // WH_P1_6_OCCLUDERDISSOLVE_V1: consume the pull's hit and original ray.
+    var rm = window.WH_GAME && window.WH_GAME.game && window.WH_GAME.game.regionManager;
+    if (!rm) return;
+    if (!CFG.occluderDissolve.enabled) { rm.clearOccluderDissolve(); return; }
+    if (!CP_BLOCKER && !rm.dissolveActive) return;
+    rm.tickOccluderDissolve(CP_BLOCKER, target, CP_DX, CP_DY, CP_DZ, (CP_I + 1) / CP_N, dt);
+  }
+
   function deg2rad(d) { return d * Math.PI / 180; }
   function smooth(p) { return p * p * (3 - 2 * p); }   // smoothstep ease
 
@@ -2541,6 +2552,7 @@
     // region-manager whPropColliders/whWallPlan; exempt rows never reach
     // this loop - the corridor exemption is the corridor's camera law too).
     // Disabled = EXACTLY the pre-change orbit (single early-out, no work).
+    CP_BLOCKER = null;
     if (CP.enabled && this.state === 'alive' &&
         window.WH_GAME && window.WH_GAME.game &&
         window.WH_GAME.game.regionManager) {
@@ -2576,7 +2588,7 @@
           // fdPullBlock keeps every mass row and unowned veg row on the
           // pre-change law (A7/A8).
           if (fdPullBlock(CP_C)) {
-            if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; break; }
+            if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; CP_BLOCKER = CP_C; break; }
           }
         }
       }
@@ -2654,6 +2666,7 @@
     // P1-4b (7): the driver. Disabled = ONE flag check + no fade writes (A8);
     // the disabled branch's fdDrop restores any lingering t to 0 instantly.
     fdTick(target, want, dt);
+    dsTick(target, dt);
 
     // 10-04 change order (Nicko): FULL camera decoupling - movement NEVER
     // turns the camera. camYaw changes only from mouse drag / camera

@@ -150,6 +150,26 @@ valspec re-verifies +/-3 after A3 lands)
 - CONFIG player.silhouette.enabled = false. Nothing else changes in the
   silhouette block or setBody code.
 
+## 7. AMENDMENT LOG
+
+- P1-6-A1 (A4b above, Nicko steer): dither first, alpha one-key fallback.
+- P1-6-A2 (§1, valspec-authoring, ruling R5): blocker capture rides the pull
+  scan (CP_REC ships without an identity field).
+- P1-6-A3 (§1, valspec-authoring, ruling R4): driver = own seam statement
+  outside the parked fd gate; world.occluderFade stays FALSE byte-stable.
+- P1-6-A4 (§0/§1, rulings R1/R2): game.js + index.html diffs empty this round.
+- P1-6-A5 (12-25, verdict ruling E-1): per-draw material writes are limited
+  to opacity AND the alphaMap texture transform (uv offset, e.g.
+  alphaMap.offset.x - rides the existing alphaMapTransform uniform, no
+  program recompile); the true state-boundary flips (transparent /
+  depthWrite / alphaMap instance / alphaTest) remain boundary-only.
+- P1-6-A6 (12-25, verdict ruling E-3 documentation): the driver scratch reset
+  line above the pull guard is the capture channel's per-frame reset -
+  authorized; the NEXT valspec widens the seam window explicitly.
+- E-2 on the record (12-25): the resting stipple = ~50% discarded cells at
+  dissolveAlpha 0.35 - Nicko's playtest call; tuning keys (dissolveAlpha /
+  alphaTestFloor / cell ramp) are CONFIG-only, shipped for tuning.
+
 ## 4. ACCEPTANCE (Nicko-phrased; playtest = the bar)
 
 - A. Walk with a tree trunk between camera and player: the trunk breaks into
