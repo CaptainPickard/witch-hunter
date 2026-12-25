@@ -1243,6 +1243,25 @@ End with the four contract calls:
   so it changes no pin: `6b173af` remains the diff base and the ancestor check in
   V0 accepts further IO stamps on `prototype/builds/*` only.
 
+## 8. AMENDMENT P1-6-A7 authorized check (12-25, IO ruling at pin site): the driver's WH_GAME handle shape
+
+LIVE-killer class check (P1-6-A7 in the impl spec log): the dsTick rm handle
+must resolve the ACTUAL game-object shape. Static instrument, added to the
+V3 family; verdict run 2 re-runs it with the suite.
+
+```bash
+cd /tmp/wh-worldfeat
+grep -n "window.WH_GAME.game" prototype/js/player.js                 # 0 (double-nesting banned)
+grep -c "window.WH_GAME && window.WH_GAME.regionManager" prototype/js/player.js    # >= 1
+grep -n "window.WH_GAME ? window.WH_GAME.player : null" prototype/js/enemy.js        # 1 (the codebase's established consumer pattern - the precedent)
+grep -n "window.WH_GAME = game;" prototype/js/game.js                                # 1 (assignment site, byte-stable)
+grep -n "regionManager: null," prototype/js/game.js                                  # 1 (the property the game object actually carries)
+```
+
+PASS: the double-nesting path returns 0 hits; the direct-path resolve exists
+(>= 1); the precedent + assignment + property rows hold. `WH_GAME.game`
+must not reappear anywhere in the driver resolve.
+
 ---
 
 VERDICT: PENDING

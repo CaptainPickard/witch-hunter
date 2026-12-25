@@ -169,6 +169,17 @@ valspec re-verifies +/-3 after A3 lands)
 - E-2 on the record (12-25): the resting stipple = ~50% discarded cells at
   dissolveAlpha 0.35 - Nicko's playtest call; tuning keys (dissolveAlpha /
   alphaTestFloor / cell ramp) are CONFIG-only, shipped for tuning.
+- P1-6-A7 (12-25, LIVE KILLER, Nicko playtest "no dither, no outline"):
+  dsTick resolved the region manager via
+  `window.WH_GAME && window.WH_GAME.game && window.WH_GAME.game.regionManager`
+  - but WH_GAME IS the game object (game.js:37) and holds `regionManager`
+  DIRECTLY (declared game.js:21, set 3032; there is NO `.game`
+  self-property) - so `rm` was undefined EVERY frame, dsTick bailed at its
+  second line, and the machine never ticked. FIX (scoped, one line, the
+  established consumer pattern per enemy.js:58):
+  `var rm = window.WH_GAME && window.WH_GAME.regionManager;`.
+  Static class note: the valspec pinned driver GATE lines but not the
+  global-path SHAPE - the amended valspec pins the handle shape.
 
 ## 4. ACCEPTANCE (Nicko-phrased; playtest = the bar)
 
