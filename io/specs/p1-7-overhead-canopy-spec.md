@@ -35,11 +35,26 @@ added by P1-7 must use `window.WH_GAME && window.WH_GAME.regionManager`
   pattern). The parked FD block (player.js 204-206) and all whfade
   infra/whBuildSingle blocks stay byte-stable. world.occluderFade stays FALSE.
 - Stealth law: enemies/ground/dome never enter either population.
+- P1-7-A9 (12-25, IO ruling at the live defect report): Nicko's playtest
+  confirmed NO canopy hide at all on the live serve (screenshot: full leaf
+  cover, no stipple, no zoom). Serve-side ruled out: the play button serves
+  the worktree LIVE (fresh). The defect is IO's spec A3: the canopy capture
+  tests at the TRUNK cylinder (`reach = row.r + padding` in
+  cpCaptureOverhead) while leaf blooms spread far wider - a ray 2-4 m off
+  the trunk line misses the test entirely. FIX (player.js + CONFIG.js ONLY):
+  the capture reach becomes `row.r * CFG.player.occluderDissolve.overheadBandSpread + padding`
+  with the new CONFIG key `player.occluderDissolve.overheadBandSpread`
+  (default 3.0, tuning key for visual leaf spread). The TRUNK-band test's
+  reach line stays byte-stable (the pull never gains canopy reach). The
+  band registration side (region-manager) is untouched. The valspec's A9
+  section carries the rescope checks; nothing else in the pair's contract
+  surface moves.
 - The PULL's existing veg-row band (trunk top = 0.45 * height) is FROZEN:
   identical circles, identical pull behavior on the trunk band. The split
   fraction derives from the SAME CONFIG key (cameraPull.trunkTopFrac) - the
   visual split and the collider band MUST read the SAME key so they always
-  agree.
+  agree. (A9 refines the CANOPY-capture reach only; the frozen band law
+  stands.)
 
 ## 1. VERIFIED MECHANICS (anchors verified 12-25 at d5da423)
 

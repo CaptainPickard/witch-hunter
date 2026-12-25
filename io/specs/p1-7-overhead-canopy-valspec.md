@@ -2008,3 +2008,44 @@ literal digests) - equivalent anchor methods verified the pinned statements.
   "next": "IO owns commit + push of the three files, the valspec state-line flip, and the v8-playable rebuild; Nicko owns playtest acceptance."
 }
 ```
+
+## 10. AMENDMENT A9 (12-25, IO ruling at Nicko's live defect report: "the new
+canopy occlusion method does not work" — screenshot: full leaf cover, no
+stipple). Serve side ruled fresh (the /playtest-feat/ button serves the
+worktree live). Defect class = the spec's A3 pinned the canopy capture at
+the TRUNK cylinder; leaf blooms spread far wider, so rays 2-4 m off the
+trunk line never capture. A9 fix (IO-inline, A7/A8 pattern): player.js
+cpCaptureOverhead's reach becomes
+`row.r * (CFG.player.occluderDissolve.overheadBandSpread || 3.0) + padding`;
+CONFIG.js gains that single key (default 3.0). region-manager.js untouched.
+
+```bash
+cd /tmp/wh-worldfeat
+git rev-parse --short HEAD                                                  # A9 fix commit tip
+grep -c "overheadBandSpread" prototype/js/player.js                          # 1 (the reach line only)
+grep -c "overheadBandSpread" prototype/js/CONFIG.js                          # 1 (the key, default 3.0)
+grep -n "overheadBandSpread: 3.0" prototype/js/CONFIG.js                     # 1
+grep -n "reach = row.r \* (CFG.occluderDissolve.overheadBandSpread || 3.0) + padding;" prototype/js/player.js  # 1 (the A9 line)
+grep -n "var dx = x - row.x, dz = z - row.z, reach = row.r + padding;" prototype/js/player.js  # 0 (the old reach GONE)
+grep -c "window.WH_GAME.game" prototype/js/player.js                         # 2 (the parked pair only - §8 class)
+grep -n "var CFG = window.WH_CONFIG.player;" prototype/js/player.js          # 1 (the READER-BASIS law: inside player.js, CFG = the player block, so CFG.occluderDissolve resolves CONFIG.js's player.occluderDissolve - the A9 reader path and lines 269/2585 all ride this alias; any NEW config read must resolve against this alias map)
+grep -n "CFG.player.occluderDissolve" prototype/js/player.js                 # 0 (banned: double-nesting the alias)
+git diff --numstat HEAD~1 -- prototype/js/region-manager.js prototype/js/game.js prototype/index.html  # 0 0 / 0 0 / 0 0
+node --check prototype/js/player.js                                          # exit 0
+node --check prototype/js/CONFIG.js                                          # exit 0
+```
+
+PASS (A9): reach line present (1), old reach gone (0), CONFIG key once at
+3.0 under the player.occluderDissolve block, the CFG alias law pinned (no
+CFG.player.* double-nesting in player.js), parked pair the only
+double-nesting, region-manager/game/index.html zero-delta vs the A9
+parent, node --check clean on both touched files. Any live-path/global
+diff outside the two authorized lines = FAIL.
+
+NOTE (12-25, A9 amendment erratum): the reach line's first IO draft wrote
+`CFG.player.occluderDissolve` - a double-nesting of the ALIAS (CFG already
+IS the player block), silently saved by the `|| 3.0` fallback. The
+window-global §8 class extends to NESTED ALIAS paths: any `CFG.<child>.<key>`
+reader must resolve against the module's own alias map (player.js:
+CFG = WH_CONFIG.player). The wrong-shape-vs-right-shape discipline now
+applies to config paths exactly as to window globals.
