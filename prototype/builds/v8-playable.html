@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Witch Hunter v9 - EPR1 Combat (build 12-25 05:24Z 0e69aaa)</title>
+<title>Witch Hunter v9 - EPR1 Combat (build 12-25 05:53Z b5b4abf)</title>
 
 <style>
 /* Witch Hunter prototype v1 - HUD + overlay styling */
@@ -90385,6 +90385,7 @@ window.WH_CONFIG = {
     cameraPull: { enabled: true, camRadiusM: 0.45, skinM: 0.30, samples: 6,
       trunkTopFrac: 0.45, minFloor: 0.0 },
     occluderDissolve: {
+      overheadHide: true, overheadOpacity: 0.0,
       enabled: true, look: 'dither', // 'dither' | 'alpha' | 'hide'
       dissolveAlpha: 0.35, riseSec: 0.25, fallSec: 0.25,
       ditherSize: 64, ditherCell: 4, ditherPhaseStep: 0.61, alphaTestFloor: 0.02
@@ -98988,12 +98989,35 @@ window.WH_ICONS = {
   }
 
   var CP_BLOCKER = null;              // first blocker, before the verification search
+  // WH_P1_7_OVERHEADCANOPY_V1: the existing samples also collect canopy hits.
+  var CP_OVERHEAD = null;
+
+  function cpCaptureOverhead(bands, x, y, z, padding, t) {
+    for (var i = 0; i < bands.length; i++) {
+      var band = bands[i];
+      if (band.hitT || y < band.bottom || y > band.top) continue;
+      var row = band.entry.row;
+      var dx = x - row.x, dz = z - row.z, reach = row.r + padding;
+      if (dx * dx + dz * dz > reach * reach) continue;
+      // Each prebuilt entry links once, at its first sample; the driver drains it.
+      band.hitT = t;
+      band.nextHit = CP_OVERHEAD;
+      CP_OVERHEAD = band;
+    }
+  }
 
   function dsTick(target, dt) {
     // WH_P1_6_OCCLUDERDISSOLVE_V1: consume the pull's hit and original ray.
     var rm = window.WH_GAME && window.WH_GAME.regionManager;
     if (!rm) return;
     if (!CFG.occluderDissolve.enabled) { rm.clearOccluderDissolve(); return; }
+    if (CP_OVERHEAD) {
+      rm.overheadHit = CP_OVERHEAD;
+      if (!CP_BLOCKER) {
+        rm.tickOccluderDissolve(null, target, CP_DX, CP_DY, CP_DZ, 0, dt);
+        return;
+      }
+    }
     if (!CP_BLOCKER && !rm.dissolveActive) return;
     rm.tickOccluderDissolve(CP_BLOCKER, target, CP_DX, CP_DY, CP_DZ, (CP_I + 1) / CP_N, dt);
   }
@@ -101297,10 +101321,14 @@ window.WH_ICONS = {
     // this loop - the corridor exemption is the corridor's camera law too).
     // Disabled = EXACTLY the pre-change orbit (single early-out, no work).
     CP_BLOCKER = null;
+    CP_OVERHEAD = null;
     if (CP.enabled && this.state === 'alive' &&
         window.WH_GAME && window.WH_GAME.regionManager) {
       CP_RGM = window.WH_GAME.regionManager;
       CP_CIRCLES = CP_RGM.propColliders(CP_RGM.logic.activeId).circles;
+      var bands = CFG.occluderDissolve.enabled && CFG.occluderDissolve.overheadHide &&
+        CP_RGM.overheadRegions[CP_RGM.logic.activeId];
+      var scanOverhead = bands && bands.length;
       // pull parameter: tClear = the FIRST blocked sample's t (segment
       // sample test, spec 4; -1 = the whole segment is clear)
       CP_N = CP.samples;
@@ -101308,12 +101336,14 @@ window.WH_ICONS = {
       CP_DX = want.x - target.x;
       CP_DY = want.y - target.y;
       CP_DZ = want.z - target.z;
-      for (CP_K = 1; CP_K <= CP_N && CP_I < 0; CP_K++) {
+      for (CP_K = 1; CP_K <= CP_N; CP_K++) {
         CP_TT = CP_K / CP_N;
         CP_X = target.x + CP_DX * CP_TT;
         CP_Y = target.y + CP_DY * CP_TT;
         CP_Z = target.z + CP_DZ * CP_TT;
         CP_RAD = CP.camRadiusM;
+        if (scanOverhead) cpCaptureOverhead(bands, CP_X, CP_Y, CP_Z, CP_RAD + CP.skinM, CP_TT);
+        if (CP_I >= 0) continue;
         for (CP_J = 0; CP_J < CP_CIRCLES.length; CP_J++) {
           CP_C = CP_CIRCLES[CP_J];
           // unmapped rows occlude conservatively (spec 45-46): h 12, fy -6
@@ -101334,6 +101364,7 @@ window.WH_ICONS = {
             if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; CP_BLOCKER = CP_C; break; }
           }
         }
+        if (CP_I >= 0 && !scanOverhead) break;
       }
       if (CP_I >= 0) {
         // first-blocked-sample pull target (spec 63-65): the point on the
@@ -105289,19 +105320,126 @@ window.WH_ICONS = {
     this.alphaMap.offset.x = this.userData.whDitherPhase;
   }
 
+  // WH_P1_7_OVERHEADCANOPY_V1: separate visual bands, never pull rows.
+  // WH_P1_7_SPLIT_HOOK
+  function whCanopyPartition(pos, nor, uv, splitY) {
+    var count = pos.length / 3, lower = 0;
+    var above = new Uint8Array(count);
+    for (var i = 0; i < count; i++) {
+      if (pos[i * 3 + 1] <= splitY) lower++;
+      else above[i] = 1;
+    }
+    function piece(n) {
+      return { count: n, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3),
+        uv: new Float32Array(n * 2) };
+    }
+    var trunk = piece(lower), canopy = piece(count - lower);
+    var ti = 0, ci = 0;
+    for (var j = 0; j < count; j++) {
+      var out = above[j] ? canopy : trunk;
+      var at = above[j] ? ci++ : ti++;
+      for (var k = 0; k < 3; k++) {
+        out.pos[at * 3 + k] = pos[j * 3 + k];
+        if (nor) out.nor[at * 3 + k] = nor[j * 3 + k];
+      }
+      if (uv) {
+        out.uv[at * 2] = uv[j * 2];
+        out.uv[at * 2 + 1] = uv[j * 2 + 1];
+      }
+    }
+    return { trunk: trunk, canopy: canopy, above: above };
+  }
+
+  function dsSplitMesh(obj) {
+    var mesh = null, meshes = 0;
+    obj.traverse(function (child) {
+      if (child.isMesh) { mesh = child; meshes++; }
+    });
+    if (meshes !== 1 || !mesh.parent || mesh.children.length ||
+        mesh.isInstancedMesh || mesh.isBatchedMesh || mesh.isSkinnedMesh ||
+        mesh.morphTargetInfluences || !mesh.material || Array.isArray(mesh.material)) return null;
+    var geo = mesh.geometry;
+    if (!geo || !geo.isBufferGeometry || !geo.attributes.position ||
+        geo.attributes.position.isInterleavedBufferAttribute || geo.drawRange.start !== 0 ||
+        geo.drawRange.count < (geo.index ? geo.index.count : geo.attributes.position.count)) return null;
+    return mesh;
+  }
+
+  function dsPieceGeometry(geo, triangles) {
+    var out = new THREE.BufferGeometry();
+    Object.keys(geo.attributes).forEach(function (name) {
+      var attr = geo.attributes[name], size = attr.itemSize;
+      var interleaved = attr.isInterleavedBufferAttribute;
+      var input = interleaved ? attr.data.array : attr.array;
+      var stride = interleaved ? attr.data.stride : size;
+      var offset = interleaved ? attr.offset : 0;
+      var data = new input.constructor(triangles.length * 3 * size);
+      for (var i = 0; i < triangles.length; i++) {
+        for (var v = 0; v < 3; v++) {
+          var from = (triangles[i] + v) * stride + offset;
+          var to = (i * 3 + v) * size;
+          for (var j = 0; j < size; j++) data[to + j] = input[from + j];
+        }
+      }
+      out.setAttribute(name, new THREE.BufferAttribute(data, size, attr.normalized));
+    });
+    return out;
+  }
+
+  function dsInstallPieces(mesh, geo, partition, seedPhase, ownedSource, geometries) {
+    if (!partition.trunk.count || !partition.canopy.count) return null;
+    var lower = [], upper = [];
+    // Keep every source triangle intact. A straddler follows its majority
+    // side; splitting its corners into separate draw calls would tear the art.
+    var above = partition.above;
+    for (var i = 0; i < above.length; i += 3) {
+      var bucket = above[i] + above[i + 1] + above[i + 2] >= 2 ? upper : lower;
+      bucket.push(i);
+    }
+    if (!lower.length || !upper.length) return null;
+    var bySplit = geometries.get(mesh.geometry);
+    if (!bySplit) {
+      bySplit = new Map();
+      geometries.set(mesh.geometry, bySplit);
+    }
+    // With a rising plane the lower set only grows. For the same source,
+    // equal counts therefore mean identical triangles, even at different scales.
+    var pair = bySplit.get(lower.length);
+    if (!pair) {
+      pair = { trunk: dsPieceGeometry(geo, lower), canopy: dsPieceGeometry(geo, upper) };
+      bySplit.set(lower.length, pair);
+    }
+    var trunk = mesh.clone(false), canopy = mesh.clone(false);
+    trunk.geometry = pair.trunk;
+    canopy.geometry = pair.canopy;
+    trunk.userData.whCanopyPiece = canopy.userData.whCanopyPiece = true;
+    trunk.userData.whFadeMaterial = canopy.userData.whFadeMaterial = false;
+    var owners = { trunk: dsOwner(trunk, seedPhase), canopy: dsOwner(canopy, seedPhase) };
+    var parent = mesh.parent;
+    parent.remove(mesh);
+    parent.add(trunk, canopy);
+    // Loader templates share the source buffers; only row-owned material
+    // copies (scatter and tint) may be released when removing the whole mesh.
+    if (ownedSource || mesh.userData.whFadeMaterial) mesh.material.dispose();
+    return owners;
+  }
+
   function dsOwner(obj, seedPhase) {
+    var piece = !!obj.userData.whCanopyPiece;
     var bindings = [];
     obj.traverse(function (mesh) {
       if (!mesh.isMesh || !mesh.material) return;
       var original = mesh.material;
       var list = Array.isArray(original) ? original : [original];
       var copies = list.map(function (material) { return material.clone(); });
-      bindings.push({ mesh: mesh, original: original, copies: copies, source: list,
-        material: Array.isArray(original) ? copies : copies[0] });
+      var material = Array.isArray(original) ? copies : copies[0];
+      if (piece) mesh.material = material;
+      bindings.push({ mesh: mesh, original: piece ? material : original, copies: copies,
+        source: list, material: material });
     });
     return { obj: obj, material: bindings, seedPhase: seedPhase,
       phase: seedPhase - Math.floor(seedPhase), state: DS_CLEAR, opacity: 1,
-      regionId: null, wanted: false, next: null };
+      piece: !!piece, overhead: false, regionId: null, wanted: false, next: null };
   }
 
   function dsBoundary(owner, state) {
@@ -105313,9 +105451,8 @@ window.WH_ICONS = {
         var m = b.copies[j];
         var source = b.source[j];
         if (state === DS_CLEAR) {
-          m.transparent = false;
-          m.depthWrite = true;
-          m.alphaMap = null;
+          m.transparent = owner.piece ? source.transparent : false;
+          m.depthWrite = owner.piece ? source.depthWrite : true;
           m.alphaTest = source.alphaTest;
           m.opacity = source.opacity;
           m.forceSinglePass = source.forceSinglePass;
@@ -105327,10 +105464,11 @@ window.WH_ICONS = {
             m.forceSinglePass = true;
             m.userData.whDitherPhase = owner.phase;
           }
-          m.alphaMap = state === DS_DITHER ? whDitherTexture : null;
           m.alphaTest = DISSOLVE.alphaTestFloor;
           if (state === DS_DITHER) m.onBeforeRender = dsPhaseDraw;
         }
+        m.alphaMap = state === DS_CLEAR && owner.piece ? source.alphaMap
+          : state === DS_DITHER ? whDitherTexture : null;
         if (state !== DS_DITHER) m.onBeforeRender = THREE.Material.prototype.onBeforeRender;
         m.needsUpdate = true;
       }
@@ -105354,13 +105492,14 @@ window.WH_ICONS = {
   function dsRegister(rm, regionId, region) {
     var circles = rm.propColliders(regionId).circles;
     var byIndex = Object.create(null), ownedRows = [], maxRadius = 0;
+    var overhead = [];
     var shared = 0, noPropOwner = 0, noScatterOwner = 0, noArchOwner = 0;
     for (var i = 0; i < circles.length; i++) {
       var row = circles[i];
       var key = row.index;
       var isScatter = typeof key === 'string' && key.indexOf('scatter') === 0;
       var seedPhase = i * DISSOLVE.ditherPhaseStep;
-      var obj, owner = null;
+      var obj, pieces = null, owner = null;
       if (row.wmap) {
         if (row.wmap.kind === 'gate') {
           obj = rm.dissolveArch;
@@ -105374,7 +105513,18 @@ window.WH_ICONS = {
           obj = window.WH_ASSETS.isPending(row.name) ? null : region.props[parseInt(key, 10)];
         }
         if (obj) {
-          owner = region.owners.get(obj);
+          if (row.veg === 1 && !row.wmap && obj !== rm.dissolveArch &&
+              (isScatter || typeof key === 'number')) {
+            if (!region.pieces.has(obj)) {
+              pieces = region.split(obj, row, seedPhase, !isScatter && region.tinted[key], region.geometries);
+              region.pieces.set(obj, pieces);
+              if (pieces) {
+                region.owners.set(pieces.trunk.obj, pieces.trunk);
+                region.owners.set(pieces.canopy.obj, pieces.canopy);
+              }
+            } else pieces = region.pieces.get(obj);
+          }
+          owner = pieces ? pieces.trunk : region.owners.get(obj);
           if (!owner) {
             owner = dsOwner(obj, seedPhase);
             region.owners.set(obj, owner);
@@ -105388,6 +105538,12 @@ window.WH_ICONS = {
         else if (row.wmap.kind === 'gate') noArchOwner++;
       }
       var entry = { row: row, owner: registered ? owner : null, seedPhase: seedPhase, peers: [] };
+      if (pieces) {
+        pieces.canopy.overhead = true;
+        entry.overhead = { entry: entry, owner: pieces.canopy, bottom: row.fy + row.h,
+          top: row.fy + pieces.fullH, hitT: 0, nextHit: null };
+        overhead.push(entry.overhead);
+      }
       byIndex[key] = entry;
       if (registered) {
         ownedRows.push(entry);
@@ -105417,13 +105573,15 @@ window.WH_ICONS = {
       }
     }
     region.byIndex = byIndex;
+    rm.overheadRegions[regionId] = overhead;
     region.census = { circles: circles.length, registered: ownedRows.length, shared: shared,
-      noPropOwner: noPropOwner, noScatterOwner: noScatterOwner, noArchOwner: noArchOwner };
+      canopy: overhead.length, noPropOwner: noPropOwner, noScatterOwner: noScatterOwner, noArchOwner: noArchOwner };
   }
 
   function dsRegionBuilt(rm, regionId, props, scatter) {
     dsInitTexture();
-    var region = { props: props, scatter: scatter, owners: new Map(), pending: [] };
+    var region = { props: props.objects, scatter: scatter, split: props.split, tinted: props.tinted,
+      owners: new Map(), pieces: new Map(), geometries: new Map(), pending: [] };
     rm.dissolveRegions[regionId] = region;
     dsRegister(rm, regionId, region);
     // Late assets can change the circles projection or replace a stand-in.
@@ -105440,10 +105598,10 @@ window.WH_ICONS = {
     }
     region.onSwap = onSwap;
     var specProps = DEFS.regions[regionId].cfg.props;
-    for (var i = 0; i < props.length; i++) {
+    for (var i = 0; i < region.props.length; i++) {
       if (!specProps[i].noCollide && window.WH_ASSETS.isPending(specProps[i].asset)) {
-        props[i].addEventListener('childadded', onSwap);
-        region.pending.push(props[i]);
+        region.props[i].addEventListener('childadded', onSwap);
+        region.pending.push(region.props[i]);
       }
     }
     if (!rm.colliders[regionId] || region.pending.length) window.WH_ASSETS.whenAllSettled().then(refresh);
@@ -105478,6 +105636,13 @@ window.WH_ICONS = {
         for (var j = 0; j < copies.length; j++) copies[j].dispose();
       }
     });
+    region.geometries.forEach(function (bySplit) {
+      bySplit.forEach(function (pair) {
+        pair.trunk.dispose();
+        pair.canopy.dispose();
+      });
+    });
+    delete rm.overheadRegions[regionId];
     delete rm.dissolveRegions[regionId];
   }
 
@@ -105492,6 +105657,32 @@ window.WH_ICONS = {
     owner.regionId = regionId;
   }
 
+  function dsWantPeers(rm, hit, regionId, state, target, dx, dy, dz, hitT, radius, overhead) {
+    var ray2 = dx * dx + dz * dz;
+    var padding = CFG.player.cameraPull.camRadiusM + CFG.player.cameraPull.skinM;
+    var halfT = ray2 > 0 ? (radius + padding) / Math.sqrt(ray2) : 0;
+    var tMin = Math.max(0, hitT - halfT), tMax = Math.min(1, hitT + halfT);
+    for (var i = 0; i < hit.peers.length; i++) {
+      var peer = hit.peers[i], row = peer.row;
+      var band = peer.overhead;
+      if (overhead && !band) continue;
+      var x = row.x - target.x, z = row.z - target.z;
+      var t = ray2 > 0 ? (x * dx + z * dz) / ray2 : hitT;
+      t = Math.max(tMin, Math.min(tMax, t));
+      var y = target.y + t * dy;
+      if (overhead) {
+        if (y < band.bottom || y > band.top) continue;
+      } else {
+        var fy = row.fy == null ? -6 : row.fy;
+        var h = row.h == null ? 12 : row.h;
+        if (y < fy - 0.25 || y > fy + h) continue;
+      }
+      x -= t * dx;
+      z -= t * dz;
+      if (x * x + z * z <= row.r * row.r) dsWant(rm, overhead ? band.owner : peer.owner, regionId, state);
+    }
+  }
+
   // ---- Live region manager (THREE scene wiring) ------------------------------
 
   function RegionManager(scene, enemyStateRestoreCb) {
@@ -105503,6 +105694,8 @@ window.WH_ICONS = {
     this.restoreEnemyState = enemyStateRestoreCb || function () {};
     this.buildCounter = 0;            // mock-observable build counter
     this.dissolveRegions = Object.create(null);
+    this.overheadRegions = Object.create(null);
+    this.overheadHit = null;
     this.dissolveActive = null;
     // P1-3 (io/specs/P1-3-crossfade-ground-split-spec.md): the region LEFT by
     // the last swap (tickTransition / forceCross / switchTo). Read by game.js
@@ -105531,23 +105724,19 @@ window.WH_ICONS = {
     var hit = blocker && region && region.byIndex[blocker.index];
     if (hit && hit.row.name === blocker.name && hit.row.x === blocker.x && hit.row.z === blocker.z) {
       dsWant(this, hit.owner, regionId, state);
-      var ray2 = dx * dx + dz * dz;
-      var padding = CFG.player.cameraPull.camRadiusM + CFG.player.cameraPull.skinM;
-      var halfT = ray2 > 0 ? (blocker.r + padding) / Math.sqrt(ray2) : 0;
-      var tMin = Math.max(0, hitT - halfT), tMax = Math.min(1, hitT + halfT);
-      for (var i = 0; i < hit.peers.length; i++) {
-        var peer = hit.peers[i], row = peer.row;
-        var x = row.x - target.x, z = row.z - target.z;
-        var t = ray2 > 0 ? (x * dx + z * dz) / ray2 : hitT;
-        t = Math.max(tMin, Math.min(tMax, t));
-        var y = target.y + t * dy;
-        var fy = row.fy == null ? -6 : row.fy;
-        var h = row.h == null ? 12 : row.h;
-        if (y < fy - 0.25 || y > fy + h) continue;
-        x -= t * dx;
-        z -= t * dz;
-        if (x * x + z * z <= row.r * row.r) dsWant(this, peer.owner, regionId, state);
+      dsWantPeers(this, hit, regionId, state, target, dx, dy, dz, hitT, blocker.r, false);
+    }
+    var band = this.overheadHit;
+    this.overheadHit = null;
+    while (band) {
+      if (DISSOLVE.overheadHide) {
+        dsWant(this, band.owner, regionId, DS_HIDE);
+        dsWantPeers(this, band.entry, regionId, DS_HIDE, target, dx, dy, dz, band.hitT, band.entry.row.r, true);
       }
+      var nextHit = band.nextHit;
+      band.hitT = 0;
+      band.nextHit = null;
+      band = nextHit;
     }
 
     var prev = null;
@@ -105555,10 +105744,12 @@ window.WH_ICONS = {
     while (owner) {
       var next = owner.next;
       var goal = owner.wanted ? coveredAlpha : clearAlpha;
+      if (owner.wanted && owner.overhead) goal = DISSOLVE.overheadOpacity;
+      var clearOverhead = owner.overhead && (!DISSOLVE.overheadHide || owner.regionId !== regionId);
       // A live look switch can also move opacity back up while still covered.
       var sec = owner.wanted ? DISSOLVE.riseSec : DISSOLVE.fallSec;
       var span = owner.state === DS_HIDE ? 1 : 1 - DISSOLVE.dissolveAlpha;
-      var step = sec > 0 ? span * Math.max(0, dt) / sec : 1;
+      var step = !clearOverhead && sec > 0 ? span * Math.max(0, dt) / sec : 1;
       dsOpacity(owner, owner.opacity > goal ? Math.max(goal, owner.opacity - step)
         : Math.min(goal, owner.opacity + step));
       if (!owner.wanted && owner.opacity === clearAlpha) {
@@ -106017,7 +106208,8 @@ window.WH_ICONS = {
 
     // props from manifest
     var regionCfg = region.cfg;
-    var dissolveProps = [], dissolveScatter = Object.create(null);
+    var assets = window.WH_ASSETS;
+    var dissolveProps = [], dissolveScatter = Object.create(null), dissolveTinted = [];
     // CC-C3: a region whose CONFIG sets cullDistanceM (C only) records every
     // prop for the per-frame visibility cull (cullProps); A/B: no list
     var cullList = regionCfg.cullDistanceM ? [] : null;
@@ -106042,7 +106234,7 @@ window.WH_ICONS = {
     }
     for (var i = 0; i < regionCfg.props.length; i++) {
       var p = regionCfg.props[i];
-      var obj = window.WH_ASSETS.instance(p.asset);
+      var obj = assets.instance(p.asset);
       obj.position.set(p.x, whGroundFeed(regionId, p.x, p.z) + (p.y || 0), p.z);
       obj.rotation.y = p.rotY;
       // CC-C8: a wall row is per-axis (scale = length, sy / sz = height /
@@ -106050,7 +106242,10 @@ window.WH_ICONS = {
       // material copy multiplied (rot egg sacs; the template stays clean)
       if (p.sy !== undefined) obj.scale.set(p.scale, p.sy, p.sz !== undefined ? p.sz : p.scale);
       else obj.scale.setScalar(p.scale);
-      if (p.tint !== undefined) whTintObject(obj, p.tint);
+      if (p.tint !== undefined) {
+        whTintObject(obj, p.tint);
+        dissolveTinted[i] = !assets.isPending(p.asset);
+      }
       group.add(obj);
       dissolveProps[i] = obj;
       // P1-4b (4.4): one registry target per collider row r > 0, resolved
@@ -106113,6 +106308,33 @@ window.WH_ICONS = {
       if (cullList) cullList.push({ obj: tObj, x: sTree.x, z: sTree.z });
       whFadeRegister(regionId, 'single', -1, tObj, tObj,
         whFadeSeed('scatter' + si, sTree.asset), 'scatter' + si);
+    }
+    // Only dsRegister's placed-prop/scatter rows reach this build callback.
+    // Keep it for the existing late-load refresh, never call it from a frame.
+    function splitCanopy(holder, row, seedPhase, ownedSource, geometries) {
+      if (assets.isPending(row.name) || assets.isFailed(row.name)) return null;
+      var mesh = dsSplitMesh(holder);
+      if (!mesh) return null;
+      var fraction = CFG.player.cameraPull.trunkTopFrac;
+      if (!(fraction > 0 && fraction < 1 && row.h > 0)) return null;
+      mesh.updateWorldMatrix(true, false);
+      var matrix = mesh.matrixWorld.elements;
+      // Use the actual mesh seat (loader ground alignment, sink, and row Y).
+      // Only upright geometry has a constant local Y for the world plane.
+      if (matrix[1] !== 0 || matrix[9] !== 0 || matrix[5] <= 0) return null;
+      var splitY = (row.fy + row.h - matrix[13]) / matrix[5];
+      var source = mesh.geometry;
+      var geo = source.index ? source.toNonIndexed() : source;
+      var attr = geo.attributes;
+      var parts = null;
+      if (attr.position.itemSize === 3 && attr.position.count % 3 === 0) {
+        var partition = whCanopyPartition(attr.position.array, attr.normal && attr.normal.array,
+          attr.uv && attr.uv.array, splitY);
+        parts = dsInstallPieces(mesh, geo, partition, seedPhase, ownedSource, geometries);
+        if (parts) parts.fullH = row.h / fraction;
+      }
+      if (geo !== source) geo.dispose();
+      return parts;
     }
     this.cullLists = this.cullLists || {};
     if (cullList) this.cullLists[regionId] = cullList;
@@ -106200,7 +106422,8 @@ window.WH_ICONS = {
     // off this region group (disposeRegion frees it with the region)
     if (window.WH_HAZARDS) window.WH_HAZARDS.onRegionBuilt(regionId, group);
     if (window.WH_BARROWGLOW) window.WH_BARROWGLOW.onRegionBuilt(regionId, group);
-    dsRegionBuilt(this, regionId, dissolveProps, dissolveScatter);
+    dsRegionBuilt(this, regionId,
+      { objects: dissolveProps, split: splitCanopy, tinted: dissolveTinted }, dissolveScatter);
 
     group.visible = !hidden;
     this.scene.add(group);
@@ -106224,6 +106447,8 @@ window.WH_ICONS = {
       }
       if (obj.isMesh) {
         if (obj.isInstancedMesh) obj.dispose();   // Round E: instance buffer
+        // Split geometry and materials are disposed once by dsRegionDisposed.
+        if (obj.userData.whCanopyPiece) return;
         if (obj.geometry) obj.geometry.dispose();
         var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach(function (m) {
