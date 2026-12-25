@@ -247,7 +247,7 @@
 
   function dsTick(target, dt) {
     // WH_P1_6_OCCLUDERDISSOLVE_V1: consume the pull's hit and original ray.
-    var rm = window.WH_GAME && window.WH_GAME.game && window.WH_GAME.game.regionManager;
+    var rm = window.WH_GAME && window.WH_GAME.regionManager;
     if (!rm) return;
     if (!CFG.occluderDissolve.enabled) { rm.clearOccluderDissolve(); return; }
     if (!CP_BLOCKER && !rm.dissolveActive) return;
@@ -2554,9 +2554,8 @@
     // Disabled = EXACTLY the pre-change orbit (single early-out, no work).
     CP_BLOCKER = null;
     if (CP.enabled && this.state === 'alive' &&
-        window.WH_GAME && window.WH_GAME.game &&
-        window.WH_GAME.game.regionManager) {
-      CP_RGM = window.WH_GAME.game.regionManager;
+        window.WH_GAME && window.WH_GAME.regionManager) {
+      CP_RGM = window.WH_GAME.regionManager;
       CP_CIRCLES = CP_RGM.propColliders(CP_RGM.logic.activeId).circles;
       // pull parameter: tClear = the FIRST blocked sample's t (segment
       // sample test, spec 4; -1 = the whole segment is clear)
