@@ -2042,10 +2042,21 @@ double-nesting, region-manager/game/index.html zero-delta vs the A9
 parent, node --check clean on both touched files. Any live-path/global
 diff outside the two authorized lines = FAIL.
 
-NOTE (12-25, A9 amendment erratum): the reach line's first IO draft wrote
-`CFG.player.occluderDissolve` - a double-nesting of the ALIAS (CFG already
-IS the player block), silently saved by the `|| 3.0` fallback. The
-window-global §8 class extends to NESTED ALIAS paths: any `CFG.<child>.<key>`
-reader must resolve against the module's own alias map (player.js:
-CFG = WH_CONFIG.player). The wrong-shape-vs-right-shape discipline now
-applies to config paths exactly as to window globals.
+NOTE (12-25, A9 amendment erratum + the bounded-verdict correction): the
+reach line's first IO draft wrote `CFG.player.occluderDissolve` - a
+double-nesting of the ALIAS (CFG already IS the player block). The verdict
+proved that shape THROWS TypeError (undefined property access - the
+`|| 3.0` fallback never gets evaluated); the ban is the hard kind. The
+window-global §8 class extends to NESTED ALIAS paths: any
+`CFG.<child>.<key>` reader must resolve against the module's own alias map
+(player.js: CFG = WH_CONFIG.player). The wrong-shape-vs-right-shape
+discipline now applies to config paths exactly as to window globals.
+(The prose block above once showed the banned shape illustratively; the
+grep set above is the only detector - its ban line governs.)
+
+PARKED CANDIDATE (A10, not authorized by this round): the canopy PEER
+sweep (region-manager.js 2409/2461) still selects peers at trunk radii -
+same defect class one layer down, bounded out of A9 by the rm-untouchable
+fence. If Nicko's retest shows canopy clusters fading only partially (the
+nearest tree clears, its neighbors lag), A10 widens the peer reach for
+overhead populations. Parked until playtest evidence.
