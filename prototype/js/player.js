@@ -244,12 +244,35 @@
   }
 
   var CP_BLOCKER = null;              // first blocker, before the verification search
+  // WH_P1_7_OVERHEADCANOPY_V1: the existing samples also collect canopy hits.
+  var CP_OVERHEAD = null;
+
+  function cpCaptureOverhead(bands, x, y, z, padding, t) {
+    for (var i = 0; i < bands.length; i++) {
+      var band = bands[i];
+      if (band.hitT || y < band.bottom || y > band.top) continue;
+      var row = band.entry.row;
+      var dx = x - row.x, dz = z - row.z, reach = row.r + padding;
+      if (dx * dx + dz * dz > reach * reach) continue;
+      // Each prebuilt entry links once, at its first sample; the driver drains it.
+      band.hitT = t;
+      band.nextHit = CP_OVERHEAD;
+      CP_OVERHEAD = band;
+    }
+  }
 
   function dsTick(target, dt) {
     // WH_P1_6_OCCLUDERDISSOLVE_V1: consume the pull's hit and original ray.
     var rm = window.WH_GAME && window.WH_GAME.regionManager;
     if (!rm) return;
     if (!CFG.occluderDissolve.enabled) { rm.clearOccluderDissolve(); return; }
+    if (CP_OVERHEAD) {
+      rm.overheadHit = CP_OVERHEAD;
+      if (!CP_BLOCKER) {
+        rm.tickOccluderDissolve(null, target, CP_DX, CP_DY, CP_DZ, 0, dt);
+        return;
+      }
+    }
     if (!CP_BLOCKER && !rm.dissolveActive) return;
     rm.tickOccluderDissolve(CP_BLOCKER, target, CP_DX, CP_DY, CP_DZ, (CP_I + 1) / CP_N, dt);
   }
@@ -2553,10 +2576,14 @@
     // this loop - the corridor exemption is the corridor's camera law too).
     // Disabled = EXACTLY the pre-change orbit (single early-out, no work).
     CP_BLOCKER = null;
+    CP_OVERHEAD = null;
     if (CP.enabled && this.state === 'alive' &&
         window.WH_GAME && window.WH_GAME.regionManager) {
       CP_RGM = window.WH_GAME.regionManager;
       CP_CIRCLES = CP_RGM.propColliders(CP_RGM.logic.activeId).circles;
+      var bands = CFG.occluderDissolve.enabled && CFG.occluderDissolve.overheadHide &&
+        CP_RGM.overheadRegions[CP_RGM.logic.activeId];
+      var scanOverhead = bands && bands.length;
       // pull parameter: tClear = the FIRST blocked sample's t (segment
       // sample test, spec 4; -1 = the whole segment is clear)
       CP_N = CP.samples;
@@ -2564,12 +2591,14 @@
       CP_DX = want.x - target.x;
       CP_DY = want.y - target.y;
       CP_DZ = want.z - target.z;
-      for (CP_K = 1; CP_K <= CP_N && CP_I < 0; CP_K++) {
+      for (CP_K = 1; CP_K <= CP_N; CP_K++) {
         CP_TT = CP_K / CP_N;
         CP_X = target.x + CP_DX * CP_TT;
         CP_Y = target.y + CP_DY * CP_TT;
         CP_Z = target.z + CP_DZ * CP_TT;
         CP_RAD = CP.camRadiusM;
+        if (scanOverhead) cpCaptureOverhead(bands, CP_X, CP_Y, CP_Z, CP_RAD + CP.skinM, CP_TT);
+        if (CP_I >= 0) continue;
         for (CP_J = 0; CP_J < CP_CIRCLES.length; CP_J++) {
           CP_C = CP_CIRCLES[CP_J];
           // unmapped rows occlude conservatively (spec 45-46): h 12, fy -6
@@ -2590,6 +2619,7 @@
             if (CP_D <= CP_LIM * CP_LIM) { CP_I = CP_K - 1; CP_BLOCKER = CP_C; break; }
           }
         }
+        if (CP_I >= 0 && !scanOverhead) break;
       }
       if (CP_I >= 0) {
         // first-blocked-sample pull target (spec 63-65): the point on the

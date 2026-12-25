@@ -3095,6 +3095,7 @@ window.WH_CONFIG = {
     cameraPull: { enabled: true, camRadiusM: 0.45, skinM: 0.30, samples: 6,
       trunkTopFrac: 0.45, minFloor: 0.0 },
     occluderDissolve: {
+      overheadHide: true, overheadOpacity: 0.0,
       enabled: true, look: 'dither', // 'dither' | 'alpha' | 'hide'
       dissolveAlpha: 0.35, riseSec: 0.25, fallSec: 0.25,
       ditherSize: 64, ditherCell: 4, ditherPhaseStep: 0.61, alphaTestFloor: 0.02
