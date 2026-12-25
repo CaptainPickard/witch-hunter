@@ -180,6 +180,20 @@ valspec re-verifies +/-3 after A3 lands)
   `var rm = window.WH_GAME && window.WH_GAME.regionManager;`.
   Static class note: the valspec pinned driver GATE lines but not the
   global-path SHAPE - the amended valspec pins the handle shape.
+- P1-6-A8 (12-25, IO ruling at the follow-up): the LIVE scope EXPANDS. The
+  camera-pull's own region-manager resolve (player.js 2556-2559, the
+  P1-4a guard) carries the SAME dead double-nesting, so the pull has been
+  silently no-opping since 06c14ac (window.WH_GAME has been the flat game
+  object since the v1 playable concept 5ca53b2 - there was never a wrapper
+  holding .game). This explains the whole live trail: no camera pull
+  (camera clips trunks), the P1-5 ghost was the only working reveal layer,
+  and P1-6's dither never ticked. FIX (scoped, player.js ONLY, two hunks in
+  the same style as A7): guard -> `window.WH_GAME && window.WH_GAME.regionManager`,
+  assignment -> `CP_RGM = window.WH_GAME.regionManager;`. The parked
+  FD_RGM block (player.js 205-206) is ruled PERMANENTLY DEAD (the P1-4b
+  lane is superseded by P1-6's stock-machine; it stays byte-stable with its
+  wrong handle - re-arming it is banned). The valspec section 8 check now
+  pins the LIVE-path hunks with the parked block excepted.
 
 ## 4. ACCEPTANCE (Nicko-phrased; playtest = the bar)
 

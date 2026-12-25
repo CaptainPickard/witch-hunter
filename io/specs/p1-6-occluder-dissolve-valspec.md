@@ -1251,16 +1251,19 @@ V3 family; verdict run 2 re-runs it with the suite.
 
 ```bash
 cd /tmp/wh-worldfeat
-grep -n "window.WH_GAME.game" prototype/js/player.js                 # 0 (double-nesting banned)
-grep -c "window.WH_GAME && window.WH_GAME.regionManager" prototype/js/player.js    # >= 1
+grep -n "window.WH_GAME.game" prototype/js/player.js                 # EXACTLY the parked pair 205-206, NOTHING else
+grep -c "window.WH_GAME && window.WH_GAME.regionManager" prototype/js/player.js    # >= 2 (dsTick 250 + pull guard)
+grep -n "CP_RGM = window.WH_GAME.regionManager;" prototype/js/player.js             # 1 (the assignment, hunk 2)
 grep -n "window.WH_GAME ? window.WH_GAME.player : null" prototype/js/enemy.js        # 1 (the codebase's established consumer pattern - the precedent)
 grep -n "window.WH_GAME = game;" prototype/js/game.js                                # 1 (assignment site, byte-stable)
 grep -n "regionManager: null," prototype/js/game.js                                  # 1 (the property the game object actually carries)
 ```
 
-PASS: the double-nesting path returns 0 hits; the direct-path resolve exists
-(>= 1); the precedent + assignment + property rows hold. `WH_GAME.game`
-must not reappear anywhere in the driver resolve.
+PASS (P1-6-A8 scope): the double-nesting string survives ONLY inside the
+byte-stable parked FD block at 205-206 (ruled permanently dead, exception
+list explicit in the grep output); the LIVE path (dsTick hunk 248-255 AND
+the pull guard hunk 2556-2560) carries the direct resolve; the precedent +
+assignment + property rows hold. Any live-path hit = FAIL.
 
 ---
 
