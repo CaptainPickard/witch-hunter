@@ -178,3 +178,9 @@ byte-stable; CONFIG edits limited to the silhouette block insert.
   verdict unchanged: Devbot's self-evidence matched all 14 derived distances;
   the nine fails were instrument/predicate defects, ruled and amended. The
   POST-BUILD validation child re-runs the FULL amended instrument.
+- P1-5-A9 (verdict-1 rulings): negative counters (V16/V18, V12(d) keywords)
+  scoped `-- prototype/js` — the first verdict's FAIL = the valspec's own text
+  self-referencing the banned patterns; code surface was 0. P1-5-A10: V15
+  control corpus completed (per-pattern samples incl. bearer/DB-URI/40-hex).
+- P1-5-A2..A8+P1-5-A9/A10 all rule INSTRUMENT defects only; zero product
+  defects observed across both build self-evidence and verdict run 1.

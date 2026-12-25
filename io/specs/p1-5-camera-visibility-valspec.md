@@ -664,7 +664,9 @@ acceptance C). PASS:
 - (d) `SkinnedMesh.clone()` shares the skeleton in r185
   (`copy(source){ … this.skeleton = source.skeleton; }`, three.classic.js ≈23950) —
   quote that vendor line as the reason no extra posing cost is added. No new
-  `AnimationMixer` / `SkeletonHelper` / `updateMatrixWorld` in the diff.
+  `AnimationMixer` / `SkeletonHelper` / `updateMatrixWorld` in the diff
+  **scoped `-- prototype/js`** (P1-5-A9 authorized: the judged surface is the
+  code; valspec text quoting these words is IO gate paperwork, not code).
 
 ### V13 [BLOCKING] B5/B6 + acceptance D — opaque, non-depth-writing, no tint of the body, disabled = zero delta
 
@@ -706,7 +708,11 @@ cat > /tmp/p15/patterns.txt <<'PAT'
 PAT
 cat > /tmp/p15/control.txt <<'CTL'
 # POSITIVE CONTROL — planted by Testerbot, DELIBERATELY FAKE, outside the repo.
+# P1-5-A10 authorized: corpus extended so EVERY pattern of patterns.txt has a sample.
 api_key = "fake-positive-control-not-real-12345678"
+Bearer aaaafakepositivecontroltoken111122223333
+mysql://fake-control-user:notapassword@nonexistent.invalid/ctl
+0123456789abcdef0123456789abcdef01234567
 -----BEGIN RSA PRIVATE KEY-----
 CTL
 (P1-5-A5 authorized: one -P pattern per invocation — this grep build rejects
@@ -742,12 +748,17 @@ file may appear in `git status` (created files = FAIL even if empty).
 
 ```bash
 cd /tmp/wh-worldfeat
-git diff -U0 72bc699 | grep -E '^\+' | grep -c 'onBeforeCompile'        # 0
+git diff -U0 72bc699 -- prototype/js | grep -E '^\+' | grep -c 'onBeforeCompile'        # 0
 grep -c 'onBeforeCompile' prototype/js/player.js                        # 0
 grep -c 'onBeforeCompile' prototype/js/CONFIG.js                        # 0
 grep -rc 'onBeforeCompile' prototype/js/region-manager.js                # 4 (pre-existing, out of scope)
 ```
-PASS: `0 / 0 / 0 / 4`. Any new occurrence anywhere = FAIL (spec §0 hard law; the
+(P1-5-A9 authorized: the counters judge the CODE surface — `git diff -U0
+72bc699 -- prototype/js | grep -E '^\+'` counts only code lines; the valspec's
+own committed text quotes these very patterns and is IO gate paperwork, outside
+the judged surface [V0 already declares it legal]; parked-lane keyword scans
+are also scoped to `-- prototype/js`.)
+PASS: `0 / 0 / 0 / 4`. Any new code occurrence = FAIL (spec §0 hard law; the
 parked P1-4c shader lane must stay parked).
 
 ### V17 [BLOCKING] NEGATIVE — `game.js:110` byte-stable, `game.js` untouched
@@ -767,9 +778,9 @@ edits).
 
 ```bash
 cd /tmp/wh-worldfeat
-git diff 72bc699 | grep -E '^\+' | grep -cE 'TextureLoader|new THREE\.(Texture|CanvasTexture|DataTexture)|createTexture'   # 0
-git diff 72bc699 | grep -E '^\+' | grep -cE 'PointLight|SpotLight|DirectionalLight|HemisphereLight|AmbientLight'            # 0
-git diff 72bc699 | grep -E '^\+' | grep -cE '\brequire\(|\bimport\s|\bfetch\(|\bXMLHttpRequest|puppeteer|playwright|jest'     # 0
+git diff -U0 72bc699 -- prototype/js | grep -E '^\+' | grep -cE 'TextureLoader|new THREE\.(Texture|CanvasTexture|DataTexture)|createTexture'   # 0
+git diff -U0 72bc699 -- prototype/js | grep -E '^\+' | grep -cE 'PointLight|SpotLight|DirectionalLight|HemisphereLight|AmbientLight'            # 0
+git diff -U0 72bc699 -- prototype/js | grep -E '^\+' | grep -cE '\brequire\(|\bimport\s|\bfetch\(|\bXMLHttpRequest|puppeteer|playwright|jest'     # 0
 ls package.json node_modules 2>/dev/null || echo "deps=ABSENT(ok)"
 grep -rn 'MeshBasicMaterial' prototype/vendor/three.classic.js | head -2    # stock material exists (r185)
 ```
@@ -777,9 +788,10 @@ grep -rn 'MeshBasicMaterial' prototype/vendor/three.classic.js | head -2    # st
 REPO ROOT [the `ls` line below]; no NEW manifest/lock/package file may appear in
 the round diff; baseline-tracked nested manifests such as `sui/ts/package.json`
 are out of scope — the V19 diff fence owns the no-non-scope-diff assertion.)
-PASS: all three added-line counts 0; no `package.json` / `node_modules` at the
-repo root and no NEW manifest/lock/package file in the round diff; the
-silhouette uses the **stock** `MeshBasicMaterial`
+PASS: all three added-line counts 0 (P1-5-A9: counters scoped to `-- prototype/js`
+like V16 — the valspec's own text is paperwork, not code); no `package.json` /
+`node_modules` at the repo root and no NEW manifest/lock/package file in the
+round diff; the silhouette uses the **stock** `MeshBasicMaterial`
 (already exported by the vendor bundle — no new asset, no new import).
 
 ### V19 [BLOCKING] SCOPE FENCE — the diff vs `72bc699` stays inside the allowlist
@@ -878,6 +890,12 @@ End with the four contract calls:
   by the V19 fence.
 - **P1-5-A8 (V0 pin):** verdict pin rebased onto the current tip (`docs:(P1-5)` gate-paperwork
   commits by IO between authoring and verdict are the LAW; the no-git law binds children).
+- **P1-5-A9 (A9 negative-counter scope):** V16/V18 counters + V12(d) keywords are scoped
+  `-- prototype/js` — verdict FAIL evidence showed 100% of whole-diff hits were the
+  valspec's own committed command text (self-reference artifact); the code surface is 0.
+- **P1-5-A10 (V15 control corpus):** control.txt extended so every pattern of patterns.txt
+  has a positive-control sample (bearer / DB URI / 40-hex added) — `control=ALL-MATCH(ok)`
+  within the check itself, per the canary proof.
 - Product verdict status: unchanged by A2-A8 — Devbot's instrument self-evidence showed
   all 14 derived distances matched; the nine "fails" were instrument/predicate defects.
   The POST-BUILD validation child re-runs the FULL amended instrument.
