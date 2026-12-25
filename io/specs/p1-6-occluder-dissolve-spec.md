@@ -35,16 +35,15 @@ freeze must see the clean post-A3 tree).
   concern on the loader path does not apply), NEAREST upscale, size +
   pattern from CONFIG. ONE generated texture shared by all faded rows (its
   lifecycle: boot-global, dispose hook documented, never per-row).
-- Allowed files: prototype/js/player.js (fade-driver hook only), prototype/js/region-manager.js
+- Allowed files (AMENDMENT P1-6-A4 tightened the fence): prototype/js/player.js
+  (driver seam call + capture only), prototype/js/region-manager.js
   (registration + per-row material state machine + lifecycle mirrors),
-  prototype/js/game.js (init + tick mirrors ONLY - exact existing line sites
-  pinned by the valspec from the P1-5 wiring, game.js:110 stays byte-stable),
-  prototype/js/index.html = prototype/index.html (one script tag adjacent to
-  barrow-glow), prototype/js/CONFIG.js (the occluderDissolve block +
+  prototype/js/CONFIG.js (the occluderDissolve block +
   player.silhouette.enabled=false flip), scratch/p1_6/* (probes + report).
-  Nothing else. game.js byte-pins: renderer line 110 + the update order
-  chain. Parked lanes byte-pins: region-manager.js whfade/whBuildSingle
-  code blocks.
+  game.js and prototype/index.html diffs MUST BE EMPTY. Nothing else.
+  game.js byte-pins: renderer line 110 + the update order chain. Parked
+  lanes byte-pins: region-manager.js whfade/whBuildSingle code blocks and
+  world.occluderFade (stays FALSE, byte-stable).
 - Enemy rows never register (stealth law - x-ray outlines read through
   walls). Registered set = the camera-pull occluder rows only (the C14 veg
   classifier feeds them; exempt rows never reach the loop - the same
@@ -56,10 +55,31 @@ valspec re-verifies +/-3 after A3 lands)
 - Update seam (player.js, P1-5-repaired): pull -> floorY clamp -> fdTick
   (driver slot) -> lerp. The fade driver consumes this slot - no new update
   call site, no engine-loop change.
-- The pull scan already computes per-row circle tests and records the
-  blocking row's identity into the telemetry record (CP_REC); the dissolve
-  driver CONSUMES that blocker identity - no second raycast set, no second
-  occlusion traversal, no per-frame traversal.
+- The pull scan already computes per-row circle tests; AMENDMENT P1-6-A2
+  (12-25, valspec authoring finding, IO ruling R5): the shipped post-P1-5
+  record (CP_REC) carries NO blocker identity (8 fields, sample index only)
+  - the identity capture is an ADDITION riding the pull's own scan (zero-
+  alloc scratch capture of the blocking row's key/column source), never a
+  second raycast set, never a second per-frame traversal.
+- AMENDMENT P1-6-A3 (12-25, valspec authoring finding, IO ruling R4): the
+  P1-4b seam is ARMED AGAINST this round - world.occluderFade.enabled ships
+  FALSE and fdTick returns on its first line. The dissolve driver is
+  therefore its OWN statement at the seam slot (immediately after the
+  fdTick call in the pinned order chain), gated by
+  CONFIG.player.occluderDissolve.enabled - NEVER inside fdTick's body,
+  NEVER behind the parked flag's early-out, and world.occluderFade (the
+  parked P1-4b flag) stays byte-stable FALSE (no flip; V7's park holds).
+- AMENDMENT P1-6-A4 (12-25, IO ruling R1/R2): the fence TIGHTENS - the
+  game.js and prototype/index.html diffs MUST BE EMPTY this round. The
+  driver call rides the player.js seam; registration + the state machine +
+  lifecycle mirrors ride region-manager.js's existing loaded module; no new
+  script tag, no game.js wiring. Allowed files shrink to: player.js,
+  region-manager.js, CONFIG.js, scratch/p1_6/*.
+- Registration source law (from the valspec's discriminator): the
+  registered set = the SAME rows the pull's propColliders circles sample
+  (the whPropColliders families - plain + wall-segment + veg as classified
+  for the pull), NOT a veg-gated subset (9/12 regions carry zero veg rows;
+  a veg-gate would strand 2361 rows - the valspec V11 blocks that shape).
 - Per-row materials are built as clones (per-row clone grammar in
   region-manager.js): each registered row owns its material instance, so
   stock-flag animation on a row's material cannot bleed into siblings.
