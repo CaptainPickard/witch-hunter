@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Witch Hunter v9 - EPR1 Combat (build 12-25 05:53Z b5b4abf)</title>
+<title>Witch Hunter v9 - EPR1 Combat (build 12-25 06:03Z 675c731)</title>
 
 <style>
 /* Witch Hunter prototype v1 - HUD + overlay styling */
@@ -90386,6 +90386,7 @@ window.WH_CONFIG = {
       trunkTopFrac: 0.45, minFloor: 0.0 },
     occluderDissolve: {
       overheadHide: true, overheadOpacity: 0.0,
+      overheadBandSpread: 3.0,
       enabled: true, look: 'dither', // 'dither' | 'alpha' | 'hide'
       dissolveAlpha: 0.35, riseSec: 0.25, fallSec: 0.25,
       ditherSize: 64, ditherCell: 4, ditherPhaseStep: 0.61, alphaTestFloor: 0.02
@@ -98997,7 +98998,8 @@ window.WH_ICONS = {
       var band = bands[i];
       if (band.hitT || y < band.bottom || y > band.top) continue;
       var row = band.entry.row;
-      var dx = x - row.x, dz = z - row.z, reach = row.r + padding;
+      var dx = x - row.x, dz = z - row.z,
+        reach = row.r * (CFG.occluderDissolve.overheadBandSpread || 3.0) + padding;
       if (dx * dx + dz * dz > reach * reach) continue;
       // Each prebuilt entry links once, at its first sample; the driver drains it.
       band.hitT = t;
