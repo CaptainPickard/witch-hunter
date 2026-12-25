@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Witch Hunter v9 - EPR1 Combat (build 12-25 06:32Z bb5ad4f)</title>
+<title>Witch Hunter v9 - EPR1 Combat (build 12-25 07:19Z 910381c)</title>
 
 <style>
 /* Witch Hunter prototype v1 - HUD + overlay styling */
@@ -88054,6 +88054,11 @@ window.WH_CONFIG = {
       ,{ type: 'bandit', x: 56.5, z: -580.5 },   // redseam squatter 1 (CC-WM1)
       { type: 'bandit', x: 61.5, z: -580 },     // redseam squatter 2 (CC-WM1)
       { type: 'bandit', x: 59, z: -574.5 }      // redseam squatter 3 (CC-WM1)
+      // rot_brood_den CC-RB1: three forest brood guards (concept-05-night-ambush).
+      // Comma-first continuation keeps the prior spawn row byte-identical.
+      ,{ type: 'rotspawn', x: 55.3, z: -315.0 },   // rot_brood_den brood guard 1 (rear)
+      { type: 'rotspawn', x: 50.7, z: -318.5 },   // rot_brood_den brood guard 2 (left)
+      { type: 'rotspawn', x: 50.7, z: -311.5 }   // rot_brood_den brood guard 3 (right)
     ],
     // CC-C3 ANCIENT FOREST (R-62.6, io/missions/2026-10-07-cc-c3-ancient-forest.md):
     // hand-placed rows, no runtime random. CC-C2's 120-tree 8-10 band is
@@ -88614,6 +88619,36 @@ window.WH_CONFIG = {
       { asset: 'treeStump', x: 66.5, z: -573, rotY: 5.8, scale: 1.20 },   // redseam clearing stump E (CC-WM1)
       { asset: 'deadTree', x: 47, z: -585, rotY: 2.4, scale: 1.60 },      // redseam scar-lip leaner SW (CC-WM1)
       { asset: 'deadTree', x: 68, z: -578, rotY: 5.9, scale: 1.40 },      // redseam scar-lip leaner E (CC-WM1)
+      // north_hollow_den CC-ND1: the north pack's DEN SITE (doc 41 Family 1,
+      // L9; io/specs/cc-nd1-rb1-dens-spec.md; art anchor
+      // concept-05-night-ambush - moonlit hollow, indigo/charcoal base, NO new
+      // warm accents: den dressing = bone/bare-earth neutrals). Hollow center
+      // (-108.0,-519.4) on the amended west shelf beside the unchanged patrol loop.
+      // Thicket mouth arc (3 deadTree, NE-facing) / hollow rim (3 mossBoulder) /
+      // the LARDER (2 skullPile + buriedCoffin) / chewed earth (2 rubblePile).
+      { asset: 'deadTree', x: -102.3, z: -522.2, rotY: 2.02, scale: 1.70 },   // north_hollow_den thicket mouth left
+      { asset: 'deadTree', x: -108.2, z: -526.1, rotY: 2.32, scale: 1.90 },   // north_hollow_den thicket mouth mid (tallest, the mouth's gate)
+      { asset: 'deadTree', x: -112.2, z: -526.9, rotY: 3.11, scale: 1.40 },   // north_hollow_den thicket mouth right
+      { asset: 'mossBoulder', x: -114.2, z: -517.9, rotY: 3.51, scale: 1.80 },   // north_hollow_den rim rear right
+      { asset: 'mossBoulder', x: -109.1, z: -512.2, rotY: 4.81, scale: 2.00 },   // north_hollow_den rim rear
+      { asset: 'mossBoulder', x: -114.3, z: -522.4, rotY: 1.02, scale: 1.30 },   // north_hollow_den rim right
+      { asset: 'skullPile', x: -104.7, z: -514.6, rotY: 3.01, scale: 1.20 },   // north_hollow_den larder pile 1
+      { asset: 'skullPile', x: -102.1, z: -515.5, rotY: 5.51, scale: 1.00 },   // north_hollow_den larder pile 2
+      { asset: 'buriedCoffin', x: -102.9, z: -511.5, rotY: 3.91, scale: 1.60 },   // north_hollow_den larder: the past victim's cache
+      { asset: 'rubblePile', x: -102.6, z: -519.1, rotY: 1.52, scale: 1.10 },   // north_hollow_den chewed earth left
+      { asset: 'rubblePile', x: -98.6, z: -520.6, rotY: 3.61, scale: 1.00 },   // north_hollow_den chewed earth outer left
+      // rot_brood_den CC-RB1: the rot brood's NEST SITE (doc 41 Family 1,
+      // CC-C8 den kit; io/specs/cc-nd1-rb1-dens-spec.md; art anchor
+      // concept-05-night-ambush - indigo/charcoal, stone/bone/fungus dressing).
+      // Hollow center (52.5,-315.0). Stone mouth, carrion cache, fungal clusters
+      // (dressing only), rubble bank and a two-tree shelter arch.
+      { asset: 'stoneSteps', x: 47.2, z: -315.0, rotY: 4.71, scale: 1.10 },   // rot_brood_den nest mouth
+      { asset: 'skullPile', x: 56.0, z: -319.0, rotY: 5.26, scale: 1.10 },   // rot_brood_den carrion cache
+      { asset: 'blightcap', x: 58.5, z: -316.6, rotY: 5.71, scale: 1.40 },   // rot_brood_den fungal cluster left
+      { asset: 'blightcap', x: 58.5, z: -313.4, rotY: 1.08, scale: 1.60 },   // rot_brood_den fungal cluster right
+      { asset: 'rubblePile', x: 56.0, z: -311.0, rotY: 2.73, scale: 1.15 },   // rot_brood_den nest bank rubble
+      { asset: 'deadTree', x: 52.0, z: -321.8, rotY: 4.18, scale: 1.60 },   // rot_brood_den shelter arch left
+      { asset: 'deadTree', x: 52.0, z: -308.2, rotY: 5.16, scale: 1.70 },   // rot_brood_den shelter arch right
     ],
     // west_hollow_den CC-WD1: the den LARDER cache nodes (doc 41 Family 1: the
     // den's loot identity is what the beast ate; CONFIG.gather bonePile, boneShard
@@ -88644,6 +88679,13 @@ window.WH_CONFIG = {
       { type: 'ironVein', x: 57, z: -584 },      // CC-WM1 redseam vein 6 (S bowl lip)
       { type: 'ironVein', x: 51.5, z: -581.5 },  // CC-WM1 redseam vein 7 (SW bowl lip)
       { type: 'ironVein', x: 50, z: -574 },      // CC-WM1 redseam vein 8 (W bowl floor)
+      // north_hollow_den CC-ND1: the den LARDER cache nodes (doc 41 Family 1;
+      // concept-05-night-ambush; CONFIG.gather bonePile, boneShard x2,
+      // respawn 150 - SAME type, no new node type, no new item, no new recipe).
+      { type: 'bonePile', x: -110.9, z: -509.7 },   // north_hollow_den larder cache by the rim boulders
+      { type: 'bonePile', x: -98.9, z: -514.1 },   // north_hollow_den larder cache by the coffin
+      { type: 'bonePile', x: -118.1, z: -521.4 },   // north_hollow_den outer scatter
+      { type: 'bonePile', x: -107.9, z: -530.4 },   // north_hollow_den thicket mouth approach
     ],
     // CC-C8 ROT MOTHER'S DOORWAY dressing (sec 1-2; region-manager buildRegion
     // -> WH_Enemy.buildRotStains). The CC-C7 pool / light / fog rows MOVED into
